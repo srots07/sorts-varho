@@ -1,0 +1,43 @@
+/** All 28 states and 8 Union Territories, with the public bus operator to check. */
+export interface StateInfo { name: string; ut?: boolean; bus: string; url?: string }
+
+const s = (name: string, bus: string, url?: string, ut?: boolean): StateInfo => ({ name, bus, url, ut });
+
+export const STATES: StateInfo[] = [
+  s("Andhra Pradesh", "APSRTC", "https://www.apsrtconline.in"),
+  s("Arunachal Pradesh", "Arunachal Pradesh State Transport"),
+  s("Assam", "ASTC", "https://astc.assam.gov.in"),
+  s("Bihar", "BSRTC", "https://bsrtc.bihar.gov.in"),
+  s("Chhattisgarh", "Private operators (CG)"),
+  s("Goa", "Kadamba Transport (KTCL)", "https://ktclgoa.com"),
+  s("Gujarat", "GSRTC", "https://gsrtc.in"),
+  s("Haryana", "Haryana Roadways", "https://hartrans.gov.in"),
+  s("Himachal Pradesh", "HRTC", "https://www.hrtchp.com"),
+  s("Jharkhand", "Private operators (JH)"),
+  s("Karnataka", "KSRTC Karnataka", "https://ksrtc.in"),
+  s("Kerala", "Kerala SRTC", "https://www.onlineksrtcswift.com"),
+  s("Madhya Pradesh", "Private and contracted operators (MP)"),
+  s("Maharashtra", "MSRTC", "https://msrtc.maharashtra.gov.in"),
+  s("Manipur", "Manipur State Transport"),
+  s("Meghalaya", "Meghalaya Transport Corporation"),
+  s("Mizoram", "Mizoram State Transport"),
+  s("Nagaland", "Nagaland State Transport"),
+  s("Odisha", "OSRTC", "https://osrtc.in"),
+  s("Punjab", "PRTC and Punbus"),
+  s("Rajasthan", "RSRTC", "https://transport.rajasthan.gov.in/rsrtc"),
+  s("Sikkim", "Sikkim Nationalised Transport"),
+  s("Tamil Nadu", "TNSTC / SETC", "https://www.tnstc.in"),
+  s("Telangana", "TGSRTC", "https://www.tgsrtcbus.in"),
+  s("Tripura", "Tripura Road Transport Corporation"),
+  s("Uttar Pradesh", "UPSRTC", "https://upsrtc.up.gov.in"),
+  s("Uttarakhand", "Uttarakhand Transport Corporation", "https://utc.uk.gov.in"),
+  s("West Bengal", "SBSTC / NBSTC", "https://sbstc.co.in"),
+  s("Andaman and Nicobar Islands", "State Transport Service and ferries", undefined, true),
+  s("Chandigarh", "CTU", "https://chdctu.gov.in", true),
+  s("Dadra and Nagar Haveli and Daman and Diu", "Local and GSRTC services", undefined, true),
+  s("Delhi", "DTC and interstate bus terminals", "https://dtc.delhi.gov.in", true),
+  s("Jammu and Kashmir", "JKRTC", undefined, true),
+  s("Ladakh", "Ladakh buses and shared taxis", undefined, true),
+  s("Lakshadweep", "Ships and flights from Kochi", "https://www.lakshadweep.gov.in", true),
+  s("Puducherry", "PRTC Puducherry", undefined, true),
+];

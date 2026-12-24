@@ -1,0 +1,19 @@
+{
+  "name": "@vahro/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./api": "./src/api.ts",
+    "./validate": "./src/validate.ts",
+    "./auth": "./src/auth.ts",
+    "./engine/*": "./src/engine/*.ts",
+    "./data/*": "./src/data/*.ts"
+  },
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  }
+}

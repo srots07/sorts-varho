@@ -1,0 +1,1 @@
+# Website\n\nNext.js. Run `npm run dev:web` from the project root. Needs the backend (`npm run dev:api`).\nSettings come from `.env.local` in the project root.\n

@@ -1,0 +1,66 @@
+.block { min-width: 0; padding: 0 max(4px, 1vw); scroll-margin-top: 84px; }
+.head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 14px; color: #0a6b45; }
+.head h2 { flex: 1; min-width: 180px; margin: 0; font-size: clamp(18px, 1.5vw, 26px); line-height: 1.2; color: var(--ink); }
+.pair .head h2 { font-size: clamp(17px, 1.25vw, 22px); }
+.head button { padding: 6px 4px; border: 0; background: none; color: #0a5a3a; font-size: 13.5px; font-weight: 700; }
+.head button:hover { text-decoration: underline; }
+
+.ways { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+.ways article { position: relative; display: flex; flex-direction: column; padding: 6px 6px 14px; border-radius: 18px; background: #fff; box-shadow: 0 5px 18px rgba(5, 22, 30, .13); transition: transform .2s; }
+.ways article:hover { transform: translateY(-4px); }
+.ways img { width: 100%; height: auto; aspect-ratio: 8 / 3; object-fit: cover; border-radius: 13px; }
+.pic { position: relative; }
+.pic img { display: block; }
+.ways i { position: absolute; bottom: -24px; left: 16px; display: grid; place-items: center; width: 62px; height: 62px; border-radius: 14px; background: #fff; box-shadow: 0 4px 14px rgba(5, 22, 30, .2); }
+.ways .text { display: flex; flex: 1; flex-direction: column; align-items: flex-start; padding: 10px 14px 0 96px; }
+.ways h3 { margin: 0 0 5px; font-size: 16.5px; line-height: 1.25; }
+.ways p { flex: 1; margin: 0 0 10px; font-size: 13px; font-weight: 500; line-height: 1.45; color: #46536b; }
+.ways a, .ways button { padding: 6px 22px; border: 1.5px solid #0a6b45; border-radius: 99px; background: #fff; color: #0a5a3a; font-size: 13.5px; font-weight: 700; line-height: 1.5; text-decoration: none; }
+.ways a:hover, .ways button:hover:not(:disabled) { background: #0a6b45; border-color: #0a6b45; color: #fff; }
+
+.pair { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 14px; }
+.panel { min-width: 0; padding: 18px 20px 20px; border-radius: 20px; background: #fff; box-shadow: 0 6px 22px rgba(5, 22, 30, .09); scroll-margin-top: 84px; }
+.tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+.tiles button, .tiles a { position: relative; display: block; padding: 0; overflow: hidden; border: 0; border-radius: 13px; aspect-ratio: 4 / 5; background: #12312c; color: #fff; text-decoration: none; }
+.tiles img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s; }
+.tiles img[src*="kaziranga"] { object-position: 12% 50%; }
+.tiles img[src*="card-adventure"] { object-position: 32% 50%; }
+.tiles button:hover img, .tiles a:hover img { transform: scale(1.07); }
+.tiles span { position: absolute; inset: auto 0 0; padding: 34px 5px 12px; background: linear-gradient(transparent, rgba(4, 14, 20, .82) 55%); font-size: 13.5px; font-weight: 700; line-height: 1.25; text-align: center; }
+.tiles small { display: block; margin-top: 3px; font-size: 10.5px; font-weight: 600; }
+.tiles a img { filter: saturate(.35); }
+
+.banner { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-wrap: wrap; align-items: center; gap: 16px 26px; min-height: 142px; padding: 20px 30px 20px 270px; border-radius: 20px; background: #eefaf1; }
+.banner > svg { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
+.banner > div { flex: 1 1 260px; max-width: 360px; padding-left: 24px; border-left: 1.5px solid #6fb596; }
+.banner h2 { margin: 0 0 4px; font-size: 21px; line-height: 1.25; }
+.banner p { margin: 0; font-size: 13.5px; font-weight: 500; }
+.banner ul { display: flex; flex: 2 1 480px; justify-content: space-evenly; margin: 0; padding: 0; list-style: none; }
+.banner li { flex: 1; } .banner li + li { border-left: 1px solid #8cc7a8; }
+.banner li button, .banner li a { display: grid; justify-items: center; align-content: start; gap: 5px; width: 100%; height: 100%; padding: 4px 8px; border: 0; background: none; color: var(--ink); font-size: 12.5px; font-weight: 700; line-height: 1.3; text-align: center; text-decoration: none; }
+.banner li svg { color: #0a6b45; }
+.banner li :hover { color: #0a6b45; }
+.go { padding: 12px 34px; border-radius: 99px; background: #0b4a3c; color: #fff; font-size: 14.5px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.go:hover { background: #0a6b45; }
+
+@media (max-width: 1360px) {
+  .ways { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pair { grid-template-columns: minmax(0, 1fr); }
+  .tiles button, .tiles a { aspect-ratio: 1; }
+}
+@media (max-width: 820px) {
+  .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .banner { padding: 18px 18px 120px; }
+  .banner > div { padding: 0; border: 0; }
+  .banner > svg { top: auto; height: 104px; }
+}
+@media (max-width: 620px) {
+  .ways { grid-template-columns: minmax(0, 1fr); }
+  .ways .text { padding-left: 90px; }
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .panel { padding: 16px 14px; }
+  .banner ul { flex-wrap: wrap; gap: 10px 0; } .banner li { flex: 1 0 33%; border: 0 !important; }
+  .go { width: 100%; text-align: center; }
+}
+@media (prefers-reduced-motion: reduce) { .ways article, .tiles img { transition: none; } }
+@media print { .block, .pair, .banner { display: none; } }

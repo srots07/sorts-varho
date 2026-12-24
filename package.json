@@ -1,0 +1,25 @@
+{
+  "name": "sorts-vahro",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/api",
+    "apps/web",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:api": "npm run dev -w @vahro/api",
+    "dev:web": "npm run dev -w @vahro/web",
+    "dev:mobile": "npm start --prefix apps/mobile",
+    "start:api": "npm run start -w @vahro/api",
+    "start:web": "npm run start -w @vahro/web",
+    "build": "npm run build -w @vahro/web",
+    "test": "npm run test -w @vahro/core && npm run test -w @vahro/api",
+    "typecheck": "tsc -p packages/core && tsc -p apps/api && tsc -p apps/web",
+    "seed": "node --env-file=.env.local scripts/seed.mjs"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2"
+  }
+}

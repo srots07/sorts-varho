@@ -1,0 +1,1 @@
+# Backend\n\nHono on Node. Run `npm run dev:api` from the project root; it listens on port 4000.\nEndpoints are listed in `src/app.ts`. Settings come from `.env.local` in the project root.\n

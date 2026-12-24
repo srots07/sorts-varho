@@ -1,0 +1,1 @@
+# Shared core\n\nTrip engine, data, validation and API types. No framework and no network calls, so every part can use it.\n
