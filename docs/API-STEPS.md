@@ -25,6 +25,8 @@ Add the key to `.env.local`, restart `npm run dev`, then run `npm run check:apis
 | Foursquare | More stays and restaurants | `FOURSQUARE_API_KEY` | Paid after the free amount; may not be stored |
 | Mappls | More stays and restaurants | `MAPPLS_API_KEY` | See your Mappls plan |
 
+Official alerts work without a key: SACHET, the public feed of the National Disaster Management Authority, which includes IMD warnings (`apps/api/src/providers/sachet.ts`). So the IMD key is optional. No reuse terms were found for the feed, so ask NDMA before earning money with it.
+
 Air quality already works without a key, from Open-Meteo's estimate.
 
 Links only, because there is no public API to connect: 112 India (call button), BEE EV Yatra, Booking.com, Agoda.

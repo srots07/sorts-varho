@@ -82,6 +82,9 @@
 .weather ul { display: flex; margin: 12px 0 0; padding: 10px 0 0; border-top: 1px solid var(--line); list-style: none; }
 .weather li { flex: 1; display: grid; justify-items: center; font-size: 12px; line-height: 1.45; }
 .weather li + li { border-left: 1px solid var(--line); }
+.weather .alerts { display: grid; gap: 4px; padding: 10px 0 0; }
+.weather .alerts li { display: block; border: 0; font-size: 13px; font-weight: 700; }
+.weather .alertLink { padding: 4px 0; border: 0; background: none; color: var(--brand); font-weight: 700; text-decoration: underline; cursor: pointer; }
 .weather small { color: var(--mute); font-size: 10.5px; }
 .summary { flex: 1; }
 .summary h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; font-size: 16.5px; }

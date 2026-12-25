@@ -1,5 +1,5 @@
 /** How a planned trip is shown: names, icons, colours and texts, the same on the website and in the app. */
-import type { DistrictWarnings, Poi, PoiKind, TripData } from "../api";
+import type { DistrictWarnings, OfficialAlert, Poi, PoiKind, TripData } from "../api";
 import { haversineKm } from "../engine/geo";
 import type { Item, ItemType } from "../engine/types";
 
@@ -10,6 +10,10 @@ export type MapKind = PoiKind | "sight";
 /** [kind, label, colour, icon], most useful first: when markers would overlap, the earlier kind wins. */
 export const KINDS: [MapKind, string, string, string][] = [
   ["sight", "Sights", "#0f7a55", "M4 8h3l2-3h6l2 3h3v11H4z M12 16a3.200 3.200 0 1 0 0-6.400 3.200 3.200 0 0 0 0 6.400z"],
+  ["airport", "Airports", "#0277bd", "M12 3v18 M12 9l9 5 M12 9l-9 5 M12 18l4 3 M12 18l-4 3"],
+  ["train", "Railway", "#1565c0", "M6 17V6a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v11z M6 11h12 M9 14.200h.010 M15 14.200h.010 M8 17l-2 4 M16 17l2 4"],
+  ["ferry", "Boats", "#00796b", "M4 14h16l-2.500 5h-11z M12 3v11 M12 4l6 7h-6 M3 21.500h18"],
+  ["bus", "Bus Stands", "#a3123a", "M4 17V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v11z M4 11h16 M7 20v-3 M17 20v-3 M8 14h.010 M16 14h.010"],
   ["fuel", "Fuel", "#e8710a", "M5 21V5a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2v16 M3 21h13 M7 8h5 M14 11h2a2 2 0 0 1 2 2v3a1.500 1.500 0 0 0 3 0V9l-3-3"],
   ["ev", "EV Charging", "#1877f2", "M13 2L5 14h6l-1 8 8-12h-6z"],
   ["food", "Food", "#dc2626", "M7 3v18 M4 3v5a3 3 0 0 0 6 0V3 M17 21V3c-2.500 1-3.500 4-3.500 8H17"],
@@ -17,6 +21,7 @@ export const KINDS: [MapKind, string, string, string][] = [
   ["hospital", "Hospitals", "#c62828", "M12 5v14 M5 12h14"],
   ["police", "Police", "#3949ab", "M12 3l8 3v5c0 5-3.500 8.500-8 10-4.500-1.500-8-5-8-10V6z"],
   ["toilet", "Toilets", "#00838f", "M8 6a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3z M16 6a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3z M6 9h4v6H9v6H7v-6H6z M16 9l3 7h-6z M16 16v5 M12 3v18"],
+  ["busstop", "Bus Stops", "#6d4c41", "M6 21V3 M6 4h12v8H6 M10 8h4"],
 ];
 
 export const pathOf = (kind: MapKind) => KINDS.find((k) => k[0] === kind)![3];
@@ -44,6 +49,26 @@ export function nearestPlace(item: Item, pois: Poi[]): { place: Poi; km: number 
     if (d < km) { place = p; km = d; }
   }
   return place ? { place, km } : null;
+}
+
+/** Public transport places in the Transport part: [kind, title, text when there is none]. */
+export const STOPS: [PoiKind, string, string][] = [
+  ["train", "Railway and metro stations", "No railway station found on the map."],
+  ["bus", "Bus stands", "No bus stand found on the map. Ask locally for the main one."],
+  ["busstop", "Bus stops in town", "No bus stops are on the map here. Buses may still stop on the main road."],
+  ["airport", "Airports", "No airport found within 300 km."],
+  ["ferry", "Ferry and boat points", "No ferry or boat point found near this trip."],
+];
+export const STOPS_NOTE = "From OpenStreetMap, so some may be missing. Distances are in a straight line; the road is longer. Check that a train, bus, flight or boat really runs on your date before you travel.";
+/** Stops of one kind, those at the destination first, each with its distance from the town. */
+export function stopsOf(kind: PoiKind, pois: Poi[], data: TripData): (Poi & { near: string })[] {
+  const start = data.route.coords[0], order = { destination: 0, start: 1, route: 2 };
+  const metro = (p: Poi) => Number(p.detail.startsWith("Metro"));
+  return pois.filter((p) => p.kind === kind).map((p) => {
+    const km = haversineKm(p.where === "start" ? start : [data.to.lat, data.to.lng], [p.lat, p.lng]);
+    const far = `${km < 10 ? km.toFixed(1) : Math.round(km)} km from`;
+    return { p, km, near: p.where === "route" ? "On the way" : `${far} ${p.where === "start" ? data.from.name : data.to.name}` };
+  }).sort((a, b) => order[a.p.where] - order[b.p.where] || metro(a.p) - metro(b.p) || (a.p.where === "route" ? 0 : a.km - b.km)).map(({ p, near }) => ({ ...p, near }));
 }
 
 export const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
@@ -80,6 +105,16 @@ export function stayLinks(data: TripData): { name: string; url: string }[] {
 /** The government's own list of public chargers. It has no public API, so we link to it. */
 export const EV_YATRA = { name: "EV Yatra (BEE, Government of India)", url: "https://evyatra.beeindia.gov.in" };
 export const IMD_SITE = "https://mausam.imd.gov.in";
+export const ALERT_SITE = "https://sachet.ndma.gov.in";
+export const ALERT_COLOURS = { red: "#b3261e", orange: "#b45309", yellow: "#8a6d00" } as const;
+const when = (iso: string) => {
+  const t = new Date(Date.parse(iso) + 5.5 * 3_600_000); // always Indian time, wherever the visitor is
+  return `${shortDay(t.toISOString())}, ${time12(t.getUTCHours() * 60 + t.getUTCMinutes())}`;
+};
+export const alertTitle = (a: OfficialAlert) => `${a.colour[0].toUpperCase()}${a.colour.slice(1)} alert ${a.where === "route" ? "on your route" : "at your destination"}: ${a.type}`;
+export const alertTime = (a: OfficialAlert) => `${when(a.from)} to ${when(a.to)} · ${a.area} · ${a.by}`;
+export const NO_ALERTS = "No official alert covers your route on these dates right now. New ones come out every day, so check again before you leave.";
+export const ALERTS_DOWN = "Official alerts could not be loaded just now. Check them before you leave.";
 /** One line for each day with a warning, or a clear "none". */
 export const warningLines = (w: DistrictWarnings) => (w.days.length
   ? w.days.map((d) => `${shortDay(d.date)}: ${d.text} (${d.colour} alert)`) : [`IMD has no warning for ${w.district} on your dates.`]);

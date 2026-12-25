@@ -3,7 +3,7 @@ import type { Poi, PoiKind, PoiState, TripData } from "@vahro/core/api";
 import { adventuresFor } from "@vahro/core/data/adventures";
 import { matchesSight } from "@vahro/core/data/start";
 import { clock } from "@vahro/core/engine/plan";
-import { CHECKLIST, EMERGENCY, EV_YATRA, IMD_SITE, mapsLink, searchLink, stayLinks, warningLines, type Tab } from "@vahro/core/data/tripView";
+import { ALERT_COLOURS, ALERT_SITE, alertTime, alertTitle, ALERTS_DOWN, CHECKLIST, EMERGENCY, EV_YATRA, IMD_SITE, mapsLink, NO_ALERTS, searchLink, stayLinks, STOPS, STOPS_NOTE, stopsOf, warningLines, type Tab } from "@vahro/core/data/tripView";
 import Chargers from "./Chargers";
 import MorePlaces from "./MorePlaces";
 
@@ -113,6 +113,16 @@ export default function Sections({ data, poi, tab, onTab, find, onFind }: {
             {!data.bus.length && <p className="muted">State operator not identified.</p>}
             <p><a href="https://www.irctc.co.in" target="_blank" rel="noreferrer">Trains: IRCTC</a>{data.to.name === "Ooty" && " · The Nilgiri Mountain Railway runs from Mettupalayam via Coonoor. Book early."}</p>
             <p><a href="https://www.redbus.in" target="_blank" rel="noreferrer">Private buses: redBus</a></p>
+            {STOPS.map(([kind, title, none]) => {
+              const list = stopsOf(kind, poi.pois, data);
+              return (
+                <div key={kind}>
+                  <h3>{title}{list.length > 0 && ` (${list.length})`}</h3>
+                  <PoiList pois={list.map((p) => ({ ...p, detail: [p.near, p.detail].filter(Boolean).join(" · ") }))} empty={poi.loading ? "Loading…" : none} />
+                </div>
+              );
+            })}
+            <p className="muted">{STOPS_NOTE}</p>
             <h3>Rentals and taxis</h3>
             <p><a href={searchLink(`car and bike rental in ${data.to.name}`)} target="_blank" rel="noreferrer">Search rentals in {data.to.name}</a></p>
             <p className="muted">Ask about deposit, km limit, insurance and licence before paying. We do not show seats or timetables we cannot confirm.</p>
@@ -126,6 +136,15 @@ export default function Sections({ data, poi, tab, onTab, find, onFind }: {
               {EMERGENCY.map(([number, who]) => <a className="chip" key={number} href={`tel:${number}`}>Call {number} · {who}</a>)}
             </div>
             <p className="muted">112 is the all-India number for police, fire and ambulance. <a href="https://112.gov.in" target="_blank" rel="noreferrer">About 112</a></p>
+            <h3>Official alerts</h3>
+            {data.alerts?.map((a, i) => (
+              <div className="note" key={i} style={{ borderLeft: `5px solid ${ALERT_COLOURS[a.colour]}` }}>
+                <b style={{ color: ALERT_COLOURS[a.colour] }}>{alertTitle(a)}</b>
+                <div>{a.text}</div>
+                <div className="muted">{alertTime(a)}</div>
+              </div>
+            ))}
+            <p className="muted">{!data.alerts ? ALERTS_DOWN : !data.alerts.length ? NO_ALERTS : ""} <a href={ALERT_SITE} target="_blank" rel="noreferrer">Source: SACHET, National Disaster Management Authority</a></p>
             <h3>Weather warnings</h3>
             {data.warnings
               ? <div className="note">{warningLines(data.warnings).map((l) => <div key={l}>{l}</div>)}<a href={IMD_SITE} target="_blank" rel="noreferrer">Source: IMD</a></div>

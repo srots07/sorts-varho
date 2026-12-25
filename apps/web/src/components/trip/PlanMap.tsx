@@ -228,7 +228,7 @@ export default function PlanMap({ data, poi, onRetry }: { data: TripData; poi: P
           {TERRAIN && <button type="button" title={base === "Standard" ? "Show terrain" : "Show standard map"} aria-label={base === "Standard" ? "Show terrain" : "Show standard map"} onClick={() => setBase(base === "Standard" ? "Terrain" : "Standard")}><Icon path="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5" /></button>}
           <button type="button" title="Full screen" aria-label="Full screen" onClick={fullscreen}><Icon path="M4 9V4h5 M20 9V4h-5 M4 15v5h5 M20 15v5h-5" /></button>
         </div>
-        {poi.loading && <p className={styles.mapNote}>Loading fuel, food, stays and emergency points…</p>}
+        {poi.loading && <p className={styles.mapNote}>Loading stations, fuel, food, stays and emergency points…</p>}
         {!poi.loading && (chosen && !count(chosen[0])
           ? <p className={styles.mapNote}>{poi.failed ? `${chosen[1]} did not load.` : `No ${chosen[1].toLowerCase().replace("ev", "EV")} found on the map for this trip.`} {(poi.failed > 0 || poi.limited) && <button type="button" onClick={onRetry}>Retry</button>}</p>
           : (poi.failed > 0 || poi.limited) && <p className={styles.mapNote}>{poi.failed ? "Some places did not load." : "Map service is busy, so this list is shorter."} <button type="button" onClick={onRetry}>Retry</button></p>)}

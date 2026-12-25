@@ -3,13 +3,17 @@ import { plugOf } from "@vahro/core/data/ev";
 import { sampleLine, haversineKm } from "@vahro/core/engine/geo";
 import type { LatLng } from "@vahro/core/engine/types";
 import { chargers, isCopy } from "../providers/chargers";
-import { hasOwnPlaces, ownPlaces } from "../providers/ownPlaces";
+import { hasOwnPlaces, nearest, ownPlaces } from "../providers/ownPlaces";
 import { overpass, type OsmElement } from "../providers/overpass";
 import { photon, type Search } from "../providers/photon";
 
 
 const isPoint = (p: unknown): p is LatLng =>
   Array.isArray(p) && p.length === 2 && p.every((n) => typeof n === "number" && Number.isFinite(n) && Math.abs(n) <= 180);
+
+/** Private operators, taxi ranks and parking places are often on the map as bus stands. */
+const NOT_PUBLIC_BUS = /private|travels\b|tuk ?tuk|rickshaw|\bjeeps?\b|parking|^(?!.*\bbus).*\btaxi/i;
+const isMetro = (t: Record<string, string>) => /subway|light_rail|monorail/.test(t.station ?? "");
 
 function kindOf(t: Record<string, string>): PoiKind | null {
   if (t.amenity === "fuel") return "fuel";
@@ -19,6 +23,10 @@ function kindOf(t: Record<string, string>): PoiKind | null {
   if (t.tourism && /^(hotel|guest_house|hostel|motel|resort|apartment)$/.test(t.tourism)) return "hotel";
   if (t.amenity === "hospital") return "hospital";
   if (t.amenity === "police") return "police";
+  if (t.railway === "station" || t.railway === "halt") return "train";
+  if (t.amenity === "bus_station" || t.highway === "bus_stop") return NOT_PUBLIC_BUS.test(`${t["name:en"] ?? t.name ?? ""} ${t.operator ?? ""}`) ? null : t.highway ? "busstop" : "bus";
+  if (t.aeroway === "aerodrome" && t.iata) return "airport"; // without a flight code it is an airstrip or a flying club
+  if (t.amenity === "ferry_terminal") return "ferry";
   return null;
 }
 
@@ -33,13 +41,30 @@ function toPoi(e: OsmElement, where: Poi["where"]): Poi | null {
     const kw = parseFloat(t[`${k}:output`] ?? ""), watts = /\d\s*w$/i.test(t[`${k}:output`] ?? "");
     return { plug: plugOf(k.slice(7)), ...(kw > 0 ? { kw: watts ? kw / 1000 : kw } : {}) };
   });
+  const code = t.railway && /^[A-Z]{1,5}$/.test(t.ref ?? "") ? `station code ${t.ref}` : t.iata ? `airport code ${t.iata}` : "";
+  const rail = !t.railway ? "" : isMetro(t) ? "Metro" : t.railway === "halt" ? "Small halt" : "";
   const detail = [
+    rail, code,
     t.brand ?? t.operator, fuels.join("/"), sockets.join(", "), t.cuisine?.replace(/[_;]/g, " "),
     t.stars ? `${t.stars} star` : "", t.opening_hours, t.phone ?? t["contact:phone"],
   ].filter(Boolean).join(" · ");
-  const fallback = { fuel: "Fuel station", ev: "EV charger", food: "Eatery", toilet: "Public toilet", hotel: "Stay", hospital: "Hospital", police: "Police station" }[kind];
+  const fallback = { fuel: "Fuel station", ev: "EV charger", food: "Eatery", toilet: "Public toilet", hotel: "Stay", hospital: "Hospital", police: "Police station", train: "Railway station", bus: "Bus stand", busstop: "Bus stop", airport: "Airport", ferry: "Ferry or boat point" }[kind];
   return { id: `${e.type}${e.id}`, kind, name: t["name:en"] ?? t.name ?? t.brand ?? fallback, lat, lng, detail, where, ...(kind === "ev" && { plugs }) };
 }
+
+const STOP_KM = { train: 15, bus: 15, busstop: 3, ferry: 15 } as const;
+/** Public transport at one end of the trip. When a hill town has no station or airport, the nearest ones are given. */
+function stopsNear(at: LatLng, where: Poi["where"]): Poi[] {
+  const near = (kind: keyof typeof STOP_KM) => ownPlaces([at], STOP_KM[kind], (t) => kindOf(t) === kind);
+  const rail = near("train"), trains = rail.filter((e) => !isMetro(e.tags!));
+  if (!trains.some((e) => e.tags!.railway === "station")) trains.push(...nearest("train", at, 300, 3, (t) => t.railway === "station" && !isMetro(t)));
+  return onePerStop([
+    ...trains, ...rail.filter((e) => isMetro(e.tags!)).slice(0, 30), ...nearest("airport", at, 300, 2),
+    ...near("bus"), ...near("ferry"), ...near("busstop"),
+  ].flatMap((e) => toPoi(e, where) ?? [])).filter((p, i, all) => all.slice(0, i).filter((q) => q.kind === p.kind).length < 80);
+}
+/** A stop is often on the map twice: once for each side of the road, or as a point and a building. */
+const onePerStop = (list: Poi[]) => list.filter((p, i) => !list.slice(0, i).some((q) => q.kind === p.kind && q.name.toLowerCase() === p.name.toLowerCase() && haversineKm([p.lat, p.lng], [q.lat, q.lng]) < (p.kind === "busstop" ? 0.2 : 1)));
 
 export async function findPlaces(req: Request) {
   const body = await req.json().catch(() => null);
@@ -111,6 +136,7 @@ export async function findPlaces(req: Request) {
     const of = (...kinds: PoiKind[]) => (t: Record<string, string>) => { const k = kindOf(t); return !!k && kinds.includes(k); };
     if (!part || part === "destination") {
       for (const [kind, km] of [["hotel", 6], ["food", 4], ["hospital", 12], ["police", 12], ["fuel", 12], ["ev", 12]] as const) add(ownPlaces([dest], km, of(kind)).slice(0, 150), 150, "destination");
+      for (const p of stopsNear(dest, "destination")) pois.set(p.id, p);
     }
     if (!part || part === "route") {
       for (const p of foodStops) for (const kind of ["food", "toilet"] as const) add(ownPlaces([p], 4, of(kind)).slice(0, 40), 40, "route");
@@ -121,6 +147,11 @@ export async function findPlaces(req: Request) {
         return { e, best };
       }).sort((a, b) => a.best - b.best).map((x) => x.e);
       add(along, 1500, "route");
+      for (const p of stopsNear(coords[0], "start")) pois.set(p.id, p);
+      const stops = onePerStop(ownPlaces(line, 2.5, of("train", "bus", "ferry")).flatMap((e) => toPoi(e, "route") ?? [])
+        .filter((p) => haversineKm(dest, [p.lat, p.lng]) > 15 && !pois.has(p.id)));
+      const step = Math.max(1, stops.length / 300);
+      for (let i = 0; i < stops.length; i += step) pois.set(stops[Math.floor(i)].id, stops[Math.floor(i)]);
     }
     queries.length = 0;
   }

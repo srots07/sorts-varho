@@ -1,7 +1,7 @@
 import type { PoiState, TripData } from "@vahro/core/api";
 import { adventuresFor } from "@vahro/core/data/adventures";
 import { MODE_NAMES } from "@vahro/core/data/tripForm";
-import { pathOf, RATING, rupees, shortDay, warningLines, weekday } from "@vahro/core/data/tripView";
+import { pathOf, RATING, rupees, shortDay, ALERT_COLOURS, alertTitle, warningLines, weekday } from "@vahro/core/data/tripView";
 import type { Plan } from "@vahro/core/engine/types";
 import { Icon } from "../login/marks";
 import type { Section } from "./Sections";
@@ -16,7 +16,7 @@ const Sky = ({ rain, size }: { rain: number; size: number }) =>
     : rain >= 25 ? <span style={{ color: "#6b8fb5" }}><Icon path={CLOUD} size={size} /></span>
       : <span style={{ color: "#f59e0b" }}><Icon path={SUN} size={size} /></span>;
 
-export default function Side({ data, plan, onBudget }: { data: TripData; plan: Plan; onBudget: () => void }) {
+export default function Side({ data, plan, onBudget, onSafety }: { data: TripData; plan: Plan; onBudget: () => void; onSafety: () => void }) {
   const last = plan.schedule[plan.schedule.length - 1].date;
   const days = data.weather.filter((w) => w.date <= last);
   const [label, tone] = RATING[data.season.rating] ?? RATING.C;
@@ -52,6 +52,10 @@ export default function Side({ data, plan, onBudget }: { data: TripData; plan: P
           </ul>
         ) : <p className="muted">A live forecast is available only for dates within about 16 days. The rating is seasonal.</p>}
         {data.air && <p className="muted">Air now: <b>{data.air.aqi} {data.air.label}</b> ({data.air.scale}). <a href={data.air.url} target="_blank" rel="noreferrer">{data.air.source}</a></p>}
+        {!!data.alerts?.length && (
+          <ul className={styles.alerts}>{data.alerts.slice(0, 3).map((a, i) => <li key={i} style={{ color: ALERT_COLOURS[a.colour] }}>{alertTitle(a)}</li>)}</ul>
+        )}
+        {!!data.alerts?.length && <button type="button" className={styles.alertLink} onClick={onSafety}>See all alerts</button>}
         {!!data.warnings?.days.length && <p className="muted"><b>IMD warning.</b> {warningLines(data.warnings).join("; ")}</p>}
       </section>
 

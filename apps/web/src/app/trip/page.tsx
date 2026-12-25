@@ -130,7 +130,7 @@ function Trip() {
             <div className={styles.board}>
               <Itinerary data={data} poi={poi} plan={plan} onTier={setTier} tab={left} onTab={setLeft} notice={notice} onSave={() => save(data.input)} onEdit={edit} />
               <div id="map" className={styles.center}><PlanMap data={data} poi={poi} onRetry={() => loadPois(data, request.current, poi.pois)} /></div>
-              <Side data={data} plan={plan} onBudget={() => show("Budget")} />
+              <Side data={data} plan={plan} onBudget={() => show("Budget")} onSafety={() => show("Safety")} />
               <BottomCards data={data} poi={poi} onOpen={show} />
             </div>
             <Sections data={data} poi={poi} tab={section} onTab={(t) => { setSection(t); setFind(""); }} find={find} onFind={setFind} />

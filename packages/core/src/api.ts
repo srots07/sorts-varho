@@ -4,13 +4,16 @@ import type { Terrain } from "./data/destinations";
 import type { StateInfo } from "./data/states";
 import type { LatLng, Place, Plan, Rule, TripInput } from "./engine/types";
 
-export type PoiKind = "fuel" | "ev" | "food" | "toilet" | "hotel" | "hospital" | "police";
-export interface Poi { id: string; kind: PoiKind; name: string; lat: number; lng: number; detail: string; where: "route" | "destination"; /** page about this place, when its source has one */ url?: string; /** EV chargers only: what the map says about each connector */ plugs?: { plug: Plug | null; kw?: number }[] }
+export type PoiKind = "fuel" | "ev" | "food" | "toilet" | "hotel" | "hospital" | "police" | "train" | "bus" | "busstop" | "airport" | "ferry";
+export interface Poi { id: string; kind: PoiKind; name: string; lat: number; lng: number; detail: string; where: "route" | "destination" | "start"; /** page about this place, when its source has one */ url?: string; /** EV chargers only: what the map says about each connector */ plugs?: { plug: Plug | null; kw?: number }[] }
 
 /** Air quality now. India and US numbers are different scales, so `scale` must always be shown. */
 export interface AirQuality { aqi: number; scale: "India AQI" | "US AQI"; label: string; source: string; url: string }
 /** IMD warnings on the travel dates. No days means IMD has none for this district. */
 export interface DistrictWarnings { district: string; days: { date: string; colour: "red" | "orange" | "yellow"; text: string }[] }
+
+/** A government alert whose area covers the destination or a part of the road on the travel dates. Times are ISO. */
+export interface OfficialAlert { where: "destination" | "route"; colour: "red" | "orange" | "yellow"; type: string; text: string; area: string; by: string; from: string; to: string }
 
 export interface TripData {
   input: TripInput;
@@ -25,6 +28,8 @@ export interface TripData {
   air: AirQuality | null;
   /** null when IMD is not connected or does not cover these dates */
   warnings: DistrictWarnings | null;
+  /** null when the alert feed could not be read, which does not mean there is no alert */
+  alerts: OfficialAlert[] | null;
   season: { rating: string; typical: boolean; note: string; bestMonths: number[]; alternatives: { name: string; state: string }[] };
   destination: { curated: boolean; terrain: Terrain[]; food: string[]; nearby: string[] };
   bus: StateInfo[];

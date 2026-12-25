@@ -31,6 +31,15 @@ function load() {
 }
 export const hasOwnPlaces = () => !!load();
 
+/** The nearest stations, airports or jetties, however far, up to `km`. */
+export function nearest(kind: "train" | "airport" | "ferry", p: LatLng, km: number, count: number, pick: (tags: Record<string, string>) => boolean = () => true): OsmElement[] {
+  const s = load(), at = s?.cells.get(kind);
+  if (!s || !at) return [];
+  return (JSON.parse(s.bytes.toString("utf8", ...at)) as Row[]).filter((r) => pick(r[4]))
+    .map(([type, id, lat, lon, tags]) => ({ e: { type, id, lat, lon, tags }, km: haversineKm(p, [lat, lon]) }))
+    .filter((x) => x.km <= km).sort((a, b) => a.km - b.km).slice(0, count).map((x) => x.e);
+}
+
 /** Every place that `pick` accepts within `km` of any of the points, nearest first. */
 export function ownPlaces(points: LatLng[], km: number, pick: (tags: Record<string, string>) => boolean): OsmElement[] {
   const s = load();

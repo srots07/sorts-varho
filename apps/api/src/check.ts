@@ -4,6 +4,7 @@ import type { Point } from "@vahro/core/engine/types";
 import { googleAir, loadStations, openMeteoAir, stationAir } from "./providers/airQuality";
 import { getJson } from "./providers/http";
 import { key, type KeyName } from "./providers/keys";
+import { loadAlerts } from "./providers/sachet";
 import { ownPlaces } from "./providers/ownPlaces";
 
 const delhi: Point = { name: "New Delhi", lat: 28.6139, lng: 77.209 };
@@ -17,6 +18,7 @@ const tests: [string, KeyName | null, () => Promise<string>][] = [
   ["OSRM routes", null, async () => { await getJson("https://router.project-osrm.org/route/v1/driving/77.2,28.6;77.3,28.6?overview=false"); return "route"; }],
   ["OSRM routes (backup)", null, async () => { await getJson("https://routing.openstreetmap.de/routed-car/route/v1/driving/77.2,28.6;77.3,28.6?overview=false"); return "route"; }],
   ["Own India places", null, async () => some(ownPlaces([[28.61, 77.2]], 5, (t) => t.amenity === "hospital"))],
+  ["Official alerts (NDMA)", null, async () => { await loadAlerts(); return "alerts and their areas"; }],
   ["Photon places", null, async () => some((await getJson<{ features: unknown[] }>("https://photon.komoot.io/api?q=Ooty&limit=1")).features)],
   ["Nominatim places", null, async () => some(await getJson<unknown[]>("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=Ooty"))],
   ["OpenFreeMap map", null, async () => { await getJson("https://tiles.openfreemap.org/styles/liberty"); return "map style"; }],

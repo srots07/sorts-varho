@@ -7,6 +7,7 @@ import { airQuality } from "../providers/airQuality";
 import { geocode } from "../providers/geocode";
 import { districtWarnings } from "../providers/imd";
 import { osmSights } from "../providers/overpass";
+import { alertsFor } from "../providers/sachet";
 import { roadRoute } from "../providers/route";
 import { forecast } from "../providers/weather";
 import { parseInput } from "@vahro/core/validate";
@@ -64,7 +65,7 @@ export async function planTrip(req: Request) {
       input, from, to, plans, rules, notes,
       route: { distanceKm: route.distanceKm, coords: route.coords },
       places,
-      weather, air, warnings,
+      weather, air, warnings, alerts: alertsFor(to, route.coords, input.startDate, lastDay),
       season: {
         rating,
         typical: !known,

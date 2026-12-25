@@ -14,7 +14,7 @@ export default function Privacy() {
         <h2>If you sign in</h2>
         <p>Your email address or phone number and the trips you save are kept in our database at Supabase, so you can open them on another device. Other visitors cannot read them. You can delete a saved trip at any time.</p>
         <h2>Other services</h2>
-        <p>Our server sends place names and map positions, never your name, to the services that give us routes, places, weather, air quality and chargers: OSRM, OpenStreetMap (Nominatim), Open-Meteo and Open Charge Map. If we switch them on, Google, Foursquare, Mappls, IMD and data.gov.in are asked in the same way.</p>
+        <p>Our server sends place names and map positions, never your name, to the services that give us routes, places, weather, air quality and chargers: OSRM, OpenStreetMap (Nominatim), Open-Meteo and Open Charge Map. Official alerts come from SACHET (National Disaster Management Authority), which is told nothing about your trip. If we switch them on, Google, Foursquare, Mappls, IMD and data.gov.in are asked in the same way.</p>
         <p>Your browser loads the map from OpenFreeMap, weather from Open-Meteo and fonts from Google. Like any website, they can see your internet address.</p>
         <h2>What we do not do</h2>
         <p>We do not show adverts, sell your information, use tracking cookies or read your phone&apos;s location. We use your internet address for a short time only, to stop misuse of the server. Our hosting companies may keep technical logs.</p>

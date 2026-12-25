@@ -1,6 +1,6 @@
 """
 Builds apps/api/data/places.gz, our own copy of India's fuel stations, chargers, food, stays,
-toilets, hospitals, police stations and sights, from OpenStreetMap. Run it again every month or so.
+toilets, hospitals, police stations, sights and public transport stops, from OpenStreetMap. Run it again every month or so.
 
   1. Download https://download.geofabrik.de/asia/india-latest.osm.pbf (about 1.7 GB)
   2. python -m pip install osmium
@@ -19,11 +19,23 @@ HISTORIC = {"fort", "monument", "palace", "ruins"}
 KEEP = {"name", "name:en", "brand", "operator", "cuisine", "stars", "opening_hours", "phone", "contact:phone"}
 CELL = 10  # cells per degree, about 11 km
 
+def transit(t):
+    """Railway and metro stations, bus stands, bus stops, airports with a flight code, and boat jetties."""
+    if t.get("disused") == "yes" or t.get("abandoned") == "yes": return None
+    rail = t.get("railway")
+    if rail in ("station", "halt") and t.get("station") != "miniature": return {"railway": rail, **{k: t[k] for k in ("station", "ref") if k in t}}
+    if t.get("amenity") in ("bus_station", "ferry_terminal"): return {"amenity": t["amenity"]}
+    if t.get("aeroway") == "aerodrome" and "iata" in t: return {"aeroway": "aerodrome", "iata": t["iata"]}
+    if t.get("highway") == "bus_stop": return {"highway": "bus_stop"}
+    return None
+
 def wanted(t):
     """The tags worth keeping, or None when it is not one of our places."""
     a, tour, hist = t.get("amenity"), t.get("tourism"), t.get("historic")
     named = "name" in t or "name:en" in t
-    if a in AMENITY:
+    stop = transit(t)
+    if stop: out = stop
+    elif a in AMENITY:
         if a in ("restaurant", "cafe", "fast_food") and not named: return None
         out = {"amenity": a}
     elif tour in STAY and named: out = {"tourism": tour}
@@ -40,7 +52,7 @@ def wanted(t):
 def main(source):
     began = time.time()
     rows, ways, relations = [], [], []  # rows: (type, id, lat, lng, tags)
-    for o in osmium.FileProcessor(source).with_filter(osmium.filter.KeyFilter("amenity", "tourism", "historic")):
+    for o in osmium.FileProcessor(source).with_filter(osmium.filter.KeyFilter("amenity", "tourism", "historic", "railway", "aeroway", "highway")):
         tags = wanted(o.tags)
         if tags is None: continue
         if o.is_node(): rows.append(("node", o.id, o.location.lat, o.location.lon, tags))
@@ -67,9 +79,13 @@ def main(source):
         cells[int(lat * CELL), int(lng * CELL)].append([kind, i, round(lat, 5), round(lng, 5), tags])
     out = pathlib.Path(__file__).parent.parent / "apps/api/data/places.gz"
     out.parent.mkdir(exist_ok=True)
+    # Stations, airports and jetties also have a line of their own, because the nearest one can be far away.
+    far = {k: [[kind, i, round(lat, 5), round(lng, 5), t] for kind, i, lat, lng, t in rows if test(t)] for k, test in
+           (("train", lambda t: "railway" in t), ("airport", lambda t: "aeroway" in t), ("ferry", lambda t: t.get("amenity") == "ferry_terminal"))}
     text = "".join(f"{a},{b}\t{json.dumps(v, ensure_ascii=False, separators=(',', ':'))}\n" for (a, b), v in sorted(cells.items()))
+    text += "".join(f"{k}\t{json.dumps(v, ensure_ascii=False, separators=(',', ':'))}\n" for k, v in far.items())
     out.write_bytes(gzip.compress(text.encode(), 9, mtime=0))
-    count = collections.Counter(t.get("amenity") or ("stay" if t.get("tourism") in STAY else "sight") for *_, t in rows)
+    count = collections.Counter(t.get("amenity") or t.get("railway") or t.get("aeroway") or t.get("highway") or ("stay" if t.get("tourism") in STAY else "sight") for *_, t in rows)
     print(dict(count), f"{len(rows)} places, {len(cells)} squares, {len(text.encode()) / 1e6:.0f} MB, {out.stat().st_size / 1e6:.1f} MB packed ({time.time() - began:.0f} s)")
 
 if __name__ == "__main__":

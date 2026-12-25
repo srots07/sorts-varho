@@ -21,6 +21,20 @@ it("lists fuel, food and stays while every outside server is down", async () => 
   expect(failed).toBe(0);
   for (const k of ["fuel", "food", "hotel", "hospital", "police"]) expect(kinds.has(k), k).toBe(true);
 });
+it("lists stations, stands, stops, airports and boats, and the nearest ones when a hill town has none", async () => {
+  vi.stubEnv("OPENCHARGEMAP_API_KEY", "");
+  vi.stubGlobal("fetch", async () => { throw new Error("offline"); });
+  const ask = async (coords: number[][]) => (await (await app.request("/api/places", { method: "POST", body: JSON.stringify({ coords, stops: [] }) })).json()).pois as { kind: string; where: string; name: string; detail: string }[];
+  const kochi = await ask([[13.08, 80.27], [9.966, 76.242]]);
+  for (const kind of ["train", "bus", "busstop", "airport", "ferry"]) expect(kochi.some((p) => p.kind === kind && p.where === "destination"), kind).toBe(true);
+  expect(kochi.some((p) => p.kind === "airport" && p.where === "start" && p.detail.includes("MAA"))).toBe(true);
+  const manali = await ask([[28.61, 77.2], [32.24, 77.19]]);
+  const trains = manali.filter((p) => p.kind === "train" && p.where === "destination");
+  expect(trains.length).toBe(3); // the nearest real stations, not halts
+  expect(trains.some((p) => p.detail.includes("Small halt"))).toBe(false);
+  expect(manali.some((p) => p.kind.startsWith("bus") && /private|taxi stand|jeep/i.test(p.name))).toBe(false);
+  expect(manali.some((p) => p.kind === "airport" && p.where === "destination" && p.detail.includes("KUU"))).toBe(true);
+}, 20_000);
 it("uses the second route server when the first fails", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   const lng = 77 + Math.random(), hosts: string[] = [];
