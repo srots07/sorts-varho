@@ -17,6 +17,7 @@
     "build": "npm run build -w @vahro/web",
     "test": "npm run test -w @vahro/core && npm run test -w @vahro/api",
     "typecheck": "tsc -p packages/core && tsc -p apps/api && tsc -p apps/web",
+    "check:apis": "npm run check -w @vahro/api",
     "seed": "node --env-file=.env.local scripts/seed.mjs"
   },
   "devDependencies": {

@@ -59,8 +59,9 @@
 .map { position: absolute; inset: 0; z-index: 0; font-family: inherit; }
 .mapTools { position: absolute; top: 88px; left: 11px; z-index: 1; display: grid; gap: 10px; }
 .page .mapTools button { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 10px; box-shadow: 0 2px 10px rgba(5, 22, 30, .3); }
-.map :global(.leaflet-bar) { border: 0; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 10px rgba(5, 22, 30, .3); }
-.map :global(.leaflet-bar a) { width: 34px; height: 34px; line-height: 34px; }
+.map :global(.maplibregl-ctrl-group) { border: 0; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 10px rgba(5, 22, 30, .3); }
+.map :global(.maplibregl-ctrl-group button) { width: 34px; height: 34px; }
+.map :global(.maplibregl-popup-content) { padding: 12px 30px 12px 14px; border-radius: 12px; }
 .mapNote { position: absolute; z-index: 1; left: 50%; top: 12px; transform: translateX(-50%); margin: 0; padding: 7px 14px; border-radius: 99px; background: #fff; box-shadow: 0 4px 14px rgba(5, 22, 30, .25); font-size: 12.5px; font-weight: 600; width: max-content; max-width: calc(100% - 24px); text-align: center; }
 .page .mapNote button { border: 0; padding: 0 4px; color: var(--brand); }
 .dot span { display: grid; place-items: center; width: 30px; height: 30px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 2px 7px rgba(0, 0, 0, .35); transition: transform .15s; }

@@ -4,6 +4,8 @@ import type { Item, ItemType, Route, Rule, TripInput } from "./types";
 export const DAILY_DRIVE_LIMIT_MIN = 8 * 60;
 const BREAK_EVERY_MIN = 135;
 const STEP = 5;
+const DAY = 1440;
+const SLEEP_MIN = 8 * 60;
 /** With less than this left, drive on instead of stopping. */
 const NEARLY_THERE_MIN = 40;
 
@@ -27,6 +29,7 @@ export function rangeKm(input: TripInput): number {
   return Math.max(40, input.mileage * input.tank);
 }
 
+/** One calendar day of a journey. `arrivedAt` is in minutes from that day's midnight. */
 export interface LegDay { items: Item[]; arrivedAt?: number }
 export interface LegResult { days: LegDay[]; warnings: string[]; driveMin: number }
 
@@ -37,7 +40,8 @@ export const clock = (min: number) => {
 
 /**
  * Walks a route minute by minute and adds meals, breaks, refuelling,
- * forest-gate waits and night halts. One entry in `days` per travel day.
+ * forest-gate waits and night halts. One entry in `days` per calendar day, so a
+ * night bus that arrives the next morning gives two.
  */
 export function driveLeg(
   route: Route, input: TripInput, rules: Rule[], startMin: number, from: string, to: string,
@@ -54,10 +58,11 @@ export function driveLeg(
     return range ? [{ rule: r, from: range[0], to: range[1] }] : [];
   });
 
-  const days: LegDay[] = [];
-  let km = 0, now = startMin, today = 0, sinceBreak = 0, sinceFill = 0;
-  let items: Item[] = [];
+  // `now` counts on from the first midnight; the stops are split into days at the end.
+  let km = 0, now = startMin, halts = 0, mealDay = 0, today = 0, sinceBreak = 0, sinceFill = 0;
+  const items: Item[] = [];
   let meals = new Set<ItemType>(hadBreakfast ? ["breakfast"] : []);
+  if (startMin >= 20 * 60) meals.add("dinner"); // eaten before leaving
   const range = rangeKm(input);
 
   const at = () => pointAtKm(route.coords, km, route.distanceKm);
@@ -67,17 +72,18 @@ export function driveLeg(
   };
   const endDay = (title: string, note: string) => {
     add("halt", title, 0, note);
-    days.push({ items });
-    items = [];
-    meals = new Set();
-    now = 6 * 60;
+    halts++;
+    // On the road again at 6 am, or later if that would mean too little sleep.
+    const nextSix = (Math.floor((now - 5 * 60) / DAY) + 1) * DAY + 6 * 60;
+    now = Math.max(nextSix, now + SLEEP_MIN);
     today = 0;
     sinceBreak = 0;
   };
 
   add("depart", `Start from ${from}`, 0, self ? "Check tyres, fluids, spare wheel and documents." : "Reach the boarding point 30 minutes early.");
 
-  while (km < route.distanceKm - 0.5 && days.length < 10) {
+  while (km < route.distanceKm - 0.5 && halts < 20) {
+    if (Math.floor(now / DAY) !== mealDay) { mealDay = Math.floor(now / DAY); meals = new Set(); }
     const nearlyThere = (route.distanceKm - km) / kmPerMin < NEARLY_THERE_MIN;
     // Forest and ghat gates: never plan to be inside a closed stretch.
     const gate = gates.find((g) => km <= g.to && km + kmPerMin * STEP >= g.from);
@@ -102,9 +108,11 @@ export function driveLeg(
     const t = now % 1440;
     // No separate tea break when a meal is due within 45 minutes.
     const mealSoon = (!meals.has("breakfast") && t >= 405 && t < 450) || (!meals.has("lunch") && t >= 720 && t < 765);
-    if (!meals.has("breakfast") && t >= 450 && t < 630) { meals.add("breakfast"); add("breakfast", "Breakfast stop", 35); sinceBreak = 0; }
-    else if (!meals.has("lunch") && t >= 765 && t < 930) { meals.add("lunch"); add("lunch", "Lunch stop", 50); sinceBreak = 0; }
-    else if (!meals.has("dinner") && t >= 1185) { meals.add("dinner"); add("dinner", "Dinner stop", 45); sinceBreak = 0; }
+    // Nobody stops to eat in the first hour.
+    const settled = today >= 60;
+    if (settled && !meals.has("breakfast") && t >= 450 && t < 630) { meals.add("breakfast"); add("breakfast", "Breakfast stop", 35); sinceBreak = 0; }
+    else if (settled && !meals.has("lunch") && t >= 765 && t < 930) { meals.add("lunch"); add("lunch", "Lunch stop", 50); sinceBreak = 0; }
+    else if (settled && !meals.has("dinner") && t >= 1185) { meals.add("dinner"); add("dinner", "Dinner stop", 45); sinceBreak = 0; }
     else if (sinceBreak >= BREAK_EVERY_MIN && !mealSoon && !nearlyThere) { add("tea", "Tea and restroom break", 20); sinceBreak = 0; }
 
     if (self && sinceFill >= range * 0.75) {
@@ -131,7 +139,11 @@ export function driveLeg(
 
   km = route.distanceKm;
   add("arrive", `Reach ${to}`, 0);
-  days.push({ items, arrivedAt: now });
+  const days: LegDay[] = Array.from({ length: Math.floor(now / DAY) + 1 }, (_, n) => {
+    const list = items.filter((i) => Math.floor(i.start / DAY) === n).map((i) => ({ ...i, start: i.start - n * DAY }));
+    return { items: list.length ? list : [{ start: 0, type: "drive", title: "On the road" }] };
+  });
+  days[days.length - 1].arrivedAt = now % DAY;
 
   if (self && driveMin > 6 * 60) warnings.push(`${from} to ${to} is about ${Math.round(driveMin / 60)} hours of driving. Share the driving or add a night halt.`);
   if (!self) warnings.push("Bus and train times here are estimates from road time, not a timetable. Check the official booking site.");

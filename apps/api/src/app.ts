@@ -2,6 +2,8 @@
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
+import { limit } from "./rateLimit";
+import { findMore } from "./routes/more";
 import { findPlaces } from "./routes/places";
 import { planTrip } from "./routes/plan";
 import { deleteTrip, listTrips, saveTrip } from "./routes/trips";
@@ -17,9 +19,18 @@ app.use("*", cors({
 }));
 app.use("*", bodyLimit({ maxSize: 200 * 1024 }));
 
+// The website and the app always expect JSON, also when something breaks.
+app.onError((e, c) => {
+  console.error(e);
+  return c.json({ error: "Something went wrong on the server. Please try again." }, 500);
+});
+app.notFound((c) => c.json({ error: "Not found." }, 404));
+
 app.get("/health", (c) => c.json({ ok: true }));
-app.post("/api/plan", (c) => planTrip(c.req.raw));
-app.post("/api/places", (c) => findPlaces(c.req.raw));
+app.post("/api/plan", limit(15), (c) => planTrip(c.req.raw));
+app.post("/api/places", limit(30), (c) => findPlaces(c.req.raw));
+app.post("/api/more-places", limit(20), (c) => findMore(c.req.raw));
+app.use("/api/trips/*", limit(60));
 app.get("/api/trips", (c) => listTrips(c.req.raw));
 app.post("/api/trips", (c) => saveTrip(c.req.raw));
 app.delete("/api/trips/:id", (c) => deleteTrip(c.req.raw, c.req.param("id")));

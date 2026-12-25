@@ -2,7 +2,7 @@
 import { FIELD_ICONS } from "@vahro/core/data/loginContent";
 import { PROMISES } from "@vahro/core/data/home";
 import { DESTINATIONS, findDestination } from "@vahro/core/data/destinations";
-import { FUELS, headCount, MODES, PEOPLE, peopleText, withFuel, withMode } from "@vahro/core/data/tripForm";
+import { FUELS, headCount, localDate, MODES, PEOPLE, peopleText, withFuel, withMode } from "@vahro/core/data/tripForm";
 import { fullDate, type Tab } from "@vahro/core/data/tripView";
 import { VEHICLE } from "@vahro/core/data/vehicles";
 import type { Fuel, Mode, TripInput } from "@vahro/core/engine/types";
@@ -38,6 +38,8 @@ export default function SearchCard({ value, onChange, onSubmit, busy, error, tab
   tab: Tab; onTab: (t: Tab) => void; toRef: React.RefObject<HTMLInputElement | null>;
 }) {
   const [more, setMore] = useState(false);
+  const [today, setToday] = useState<string>(); // set in the browser, so the page and the server agree at first
+  useEffect(() => setToday(localDate(new Date())), []);
   const people = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const close = (e: Event) => {
@@ -90,7 +92,7 @@ export default function SearchCard({ value, onChange, onSubmit, busy, error, tab
         <div className="box dates"><Icon path="M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z M4 10h16 M8 3v4 M16 3v4" />
           <span>Travel dates · {value.days || 1} {value.days === 1 ? "day" : "days"}
             <span className="pair">
-              <DateField label="Start date" value={value.startDate} onChange={(e) => set({ startDate: e.target.value })} />
+              <DateField label="Start date" min={today} value={value.startDate} onChange={(e) => set({ startDate: e.target.value })} />
               <i>–</i>
               <DateField label="Return date" min={value.startDate} max={addDays(value.startDate, 14)} value={end} onChange={(e) => setEnd(e.target.value)} />
             </span>

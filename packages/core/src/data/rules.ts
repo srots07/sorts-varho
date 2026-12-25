@@ -31,7 +31,7 @@ export const RULES: Rule[] = [
     id: "ladakh", title: "Ladakh protected areas and high altitude", detail: "Some areas need a permit or fee. Rest 1–2 days on arrival to avoid altitude sickness.",
     checked: "not verified", states: ["Ladakh"],
   },
-  { id: "lakshadweep", title: "Lakshadweep entry permit", detail: "An entry permit is required before travel.", url: "https://www.lakshadweep.gov.in", checked: "not verified", states: ["Lakshadweep"] },
+  { id: "lakshadweep", title: "Lakshadweep entry permit", detail: "An entry permit is required before travel.", url: "https://lakshadweep.gov.in", checked: "not verified", states: ["Lakshadweep"] },
   {
     id: "winter-pass", title: "Snow can close high roads", detail: "Check road status before leaving. Carry warm clothing and keep a spare day.",
     checked: "not verified", states: ["Ladakh", "Jammu and Kashmir", "Himachal Pradesh", "Sikkim", "Arunachal Pradesh"], months: [12, 1, 2, 3],

@@ -1,8 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import "leaflet/dist/leaflet.css";
+import "maplibre-gl/dist/maplibre-gl.css";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  openGraph: { siteName: "SORTS VAHRO", type: "website", locale: "en_IN", images: ["/brand-full.png"] },
   title: "SORTS VAHRO – Explore Everywhere. Travel Smarter.",
   description: "Plan a complete trip anywhere in India: route, budget, stays, food, fuel, sights and safety.",
 };

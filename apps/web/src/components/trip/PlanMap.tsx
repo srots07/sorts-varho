@@ -1,24 +1,87 @@
 "use client";
 import { KINDS, mapsLink, type MapKind as Kind } from "@vahro/core/data/tripView";
 import type { PoiState, TripData } from "@vahro/core/api";
-import type * as Leaflet from "leaflet";
+import type * as MapLibre from "maplibre-gl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../login/marks";
 import styles from "./trip.module.css";
 
-const TILES = {
-  Standard: { url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", credit: "© OpenStreetMap contributors", max: 18 },
-  Terrain: { url: "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", credit: "© OpenStreetMap contributors, SRTM | © OpenTopoMap (CC-BY-SA)", max: 17 },
+const TERRAIN_STYLE: MapLibre.StyleSpecification = {
+  version: 8,
+  sources: {
+    terrain: {
+      type: "raster",
+      tiles: [
+        "https://a.tile.opentopomap.org/{z}/{x}/{y}.png",
+        "https://b.tile.opentopomap.org/{z}/{x}/{y}.png",
+        "https://c.tile.opentopomap.org/{z}/{x}/{y}.png",
+      ],
+      tileSize: 256,
+      maxzoom: 17,
+      attribution: "© OpenStreetMap contributors, SRTM | © OpenTopoMap (CC-BY-SA)",
+    },
+  },
+  layers: [{ id: "terrain", type: "raster", source: "terrain" }],
 };
+
+const STYLES: Record<"Standard" | "Terrain", string | MapLibre.StyleSpecification> = {
+  Standard: "https://tiles.openfreemap.org/styles/liberty",
+  Terrain: TERRAIN_STYLE,
+};
+
+/** The terrain pictures have foreign-drawn borders in them and are for light use only, so the public site leaves them out. */
+const TERRAIN = process.env.NODE_ENV !== "production";
+/**
+ * OpenStreetMap does not draw India's borders as Indian law requires, so no border lines or
+ * country and state names are shown. A licensed Indian map can bring them back.
+ */
+const noBorders: MapLibre.TransformStyleFunction = (_, next) => ({
+  ...next,
+  layers: next.layers.filter((l) => !("source-layer" in l && (l["source-layer"] === "boundary" || /country|state/.test(l.id)))),
+});
+
 const MIN_GAP = 30; // pixels between marker centres
 const SAME_KIND_GAP = 105; // on "All", so one kind cannot fill the whole route
+
+function toBounds(ml: typeof MapLibre, coords: [number, number][]) {
+  const b = new ml.LngLatBounds();
+  for (const [lat, lng] of coords) b.extend([lng, lat]);
+  return b;
+}
+
+function addRoute(map: MapLibre.Map, coords: [number, number][]) {
+  if (map.getSource("route")) return;
+  map.addSource("route", {
+    type: "geojson",
+    data: {
+      type: "Feature",
+      properties: {},
+      geometry: { type: "LineString", coordinates: coords.map(([lat, lng]) => [lng, lat]) },
+    },
+  });
+  map.addLayer({
+    id: "route-outline",
+    type: "line",
+    source: "route",
+    layout: { "line-join": "round", "line-cap": "round" },
+    paint: { "line-color": "#ffffff", "line-width": 9, "line-opacity": 0.9 },
+  });
+  map.addLayer({
+    id: "route-line",
+    type: "line",
+    source: "route",
+    layout: { "line-join": "round", "line-cap": "round" },
+    paint: { "line-color": "#1a63f0", "line-width": 5 },
+  });
+}
 
 export default function PlanMap({ data, poi, onRetry }: { data: TripData; poi: PoiState; onRetry: () => void }) {
   const wrap = useRef<HTMLDivElement>(null);
   const el = useRef<HTMLDivElement>(null);
-  const [map, setMap] = useState<{ L: typeof Leaflet; map: Leaflet.Map } | null>(null);
+  const [map, setMap] = useState<{ ml: typeof MapLibre; map: MapLibre.Map } | null>(null);
   const [show, setShow] = useState<Kind | "all">("all");
-  const [base, setBase] = useState<keyof typeof TILES>("Standard");
+  const [base, setBase] = useState<keyof typeof STYLES>("Standard");
+  const currentBase = useRef<keyof typeof STYLES>("Standard");
 
   const points = useMemo(() => [
     ...data.places.map((p) => ({ kind: "sight" as Kind, lat: p.lat, lng: p.lng, name: p.name })),
@@ -33,63 +96,90 @@ export default function PlanMap({ data, poi, onRetry }: { data: TripData; poi: P
     setShow(kind);
     if (!map) return;
     const places = points.filter((p) => p.kind === kind).map((p): [number, number] => [p.lat, p.lng]);
-    map.map.fitBounds(places.length ? places : data.route.coords, { padding: [46, 46], maxZoom: 14 });
+    map.map.fitBounds(toBounds(map.ml, places.length ? places : data.route.coords), { padding: 46, maxZoom: 14, duration: 500, linear: true });
   };
 
   // The map, the route line and the two end pins.
   useEffect(() => {
-    let live: Leaflet.Map | undefined;
+    let live: MapLibre.Map | undefined;
     let stop = false;
     const box = el.current!;
-    const resize = new ResizeObserver(() => live?.invalidateSize());
+    const resize = new ResizeObserver(() => live?.resize());
     (async () => {
-      const L = (await import("leaflet")).default;
+      const ml = await import("maplibre-gl");
       if (stop) return;
-      live = L.map(box, { scrollWheelZoom: false });
-      L.control.scale({ imperial: false }).addTo(live);
+      // The bundler moves files, so the map has to be told where its worker is. Without it no streets or route are drawn.
+      ml.setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href);
       const line = data.route.coords;
-      L.polyline(line, { color: "#fff", weight: 9, opacity: 0.9 }).addTo(live);
-      const route = L.polyline(line, { color: "#1a63f0", weight: 5 }).addTo(live);
+      const m = new ml.Map({
+        container: box,
+        bounds: toBounds(ml, line),
+        fitBoundsOptions: { padding: 46 },
+        scrollZoom: false,
+      });
+      live = m;
+      m.addControl(new ml.NavigationControl({ showCompass: false }), "top-left");
+      m.addControl(new ml.ScaleControl({ unit: "metric" }), "bottom-left");
+      m.on("style.load", () => addRoute(m, line));
+
+      live.setStyle(STYLES[currentBase.current], { transformStyle: noBorders });
+
       for (const [at, name, colour] of [[line[0], data.from.name, "#0b6b4f"], [line[line.length - 1], data.to.name, "#dc2626"]] as const) {
+        const pin = document.createElement("div");
+        pin.className = styles.pin;
+        pin.style.display = "flex";
+        pin.style.alignItems = "center";
+        pin.style.gap = "6px";
+        pin.innerHTML = `<svg viewBox="0 0 34 42" width="34" height="42"><path d="M17 41S3 27 3 16a14 14 0 0 1 28 0c0 11-14 25-14 25z" fill="${colour}" stroke="#fff" stroke-width="2.500"/><circle cx="17" cy="16" r="5" fill="#fff"/></svg>`;
         const label = document.createElement("b");
+        label.className = styles.town;
+        label.style.background = "#fff";
         label.textContent = name;
-        L.marker(at, {
-          zIndexOffset: 1000, keyboard: false,
-          icon: L.divIcon({ className: styles.pin, iconSize: [34, 42], iconAnchor: [17, 41],
-            html: `<svg viewBox="0 0 34 42" width="34" height="42"><path d="M17 41S3 27 3 16a14 14 0 0 1 28 0c0 11-14 25-14 25z" fill="${colour}" stroke="#fff" stroke-width="2.500"/><circle cx="17" cy="16" r="5" fill="#fff"/></svg>` }),
-        }).bindTooltip(label, { permanent: true, direction: "right", offset: [16, -24], className: styles.town }).addTo(live);
+        pin.append(label);
+        new ml.Marker({ element: pin, anchor: "left", offset: [-17, -21] })
+          .setLngLat([at[1], at[0]])
+          .addTo(m);
       }
-      live.fitBounds(route.getBounds(), { padding: [46, 46] });
+
       resize.observe(box);
-      setMap({ L, map: live });
+      setMap({ ml, map: m });
     })();
     return () => { stop = true; resize.disconnect(); setMap(null); live?.remove(); };
   }, [data]);
 
   useEffect(() => {
-    if (!map) return;
-    const { url, credit, max } = TILES[base];
-    const layer = map.L.tileLayer(url, { attribution: credit, maxZoom: max }).addTo(map.map);
-    return () => { layer.remove(); };
+    if (!map || currentBase.current === base) return;
+    currentBase.current = base;
+    map.map.setStyle(STYLES[base], { transformStyle: noBorders });
   }, [map, base]);
 
   // Markers, thinned so they never pile up; zooming in brings back the hidden ones.
   useEffect(() => {
     if (!map) return;
-    const group = map.L.layerGroup().addTo(map.map);
+    const markers: MapLibre.Marker[] = [];
+    const clear = () => { while (markers.length) markers.pop()!.remove(); };
+
     const draw = () => {
-      group.clearLayers();
-      const placed: { at: Leaflet.Point; kind: Kind }[] = [];
-      const view = map.map.getBounds().pad(0.1);
+      clear();
+      const placed: { x: number; y: number; kind: Kind }[] = [];
+      const b = map.map.getBounds();
+      const padLng = (b.getEast() - b.getWest()) * 0.1;
+      const padLat = (b.getNorth() - b.getSouth()) * 0.1;
+      const inView = (lat: number, lng: number) =>
+        lat >= b.getSouth() - padLat && lat <= b.getNorth() + padLat &&
+        lng >= b.getWest() - padLng && lng <= b.getEast() + padLng;
+
       for (const [kind, label, colour, path] of KINDS) {
         if (show !== "all" && show !== kind) continue;
         for (const p of points) {
-          if (p.kind !== kind || !view.contains([p.lat, p.lng])) continue;
-          const at = map.map.latLngToContainerPoint([p.lat, p.lng]);
-          const crowded = placed.some((q) => q.at.distanceTo(at) < (show === "all" && q.kind === kind && kind !== "sight" ? SAME_KIND_GAP : MIN_GAP));
+          if (p.kind !== kind || !inView(p.lat, p.lng)) continue;
+          const pt = map.map.project([p.lng, p.lat]);
+          const limit = (qKind: Kind) => (show === "all" && qKind === kind && kind !== "sight" ? SAME_KIND_GAP : MIN_GAP);
+          const crowded = placed.some((q) => Math.hypot(q.x - pt.x, q.y - pt.y) < limit(q.kind));
           if (crowded) continue;
-          placed.push({ at, kind });
-          const popup = document.createElement("div");
+          placed.push({ x: pt.x, y: pt.y, kind });
+
+          const popupEl = document.createElement("div");
           const name = document.createElement("b");
           name.textContent = p.name; // names come from public map data
           const link = document.createElement("a");
@@ -97,18 +187,27 @@ export default function PlanMap({ data, poi, onRetry }: { data: TripData; poi: P
           link.target = "_blank";
           link.rel = "noreferrer";
           link.textContent = "Directions";
-          popup.append(name, document.createElement("br"), `${label} · `, link);
-          map.L.marker([p.lat, p.lng], {
-            title: `${label}: ${p.name}`,
-            icon: map.L.divIcon({ className: `${styles.dot} pin-${kind}`, iconSize: [30, 30],
-              html: `<span style="background:${colour}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg></span>` }),
-          }).bindPopup(popup).addTo(group);
+          popupEl.append(name, document.createElement("br"), `${label} · `, link);
+
+          const markerEl = document.createElement("div");
+          markerEl.className = `${styles.dot} pin-${kind}`;
+          markerEl.title = `${label}: ${p.name}`;
+          markerEl.style.cursor = "pointer";
+          markerEl.innerHTML = `<span style="background:${colour}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg></span>`;
+
+          const popup = new map.ml.Popup({ offset: 18 }).setDOMContent(popupEl);
+          const m = new map.ml.Marker({ element: markerEl })
+            .setLngLat([p.lng, p.lat])
+            .setPopup(popup)
+            .addTo(map.map);
+          markers.push(m);
         }
       }
     };
+
     draw();
     map.map.on("moveend", draw);
-    return () => { map.map.off("moveend", draw); group.remove(); };
+    return () => { map.map.off("moveend", draw); clear(); };
   }, [map, points, show]);
 
   const fullscreen = () => (document.fullscreenElement ? document.exitFullscreen() : wrap.current?.requestFullscreen());
@@ -126,7 +225,7 @@ export default function PlanMap({ data, poi, onRetry }: { data: TripData; poi: P
       <div className={styles.mapBox}>
         <div ref={el} className={styles.map} role="application" aria-label={`Map of the route from ${data.from.name} to ${data.to.name}`} />
         <div className={styles.mapTools}>
-          <button type="button" title={base === "Standard" ? "Show terrain" : "Show standard map"} aria-label={base === "Standard" ? "Show terrain" : "Show standard map"} onClick={() => setBase(base === "Standard" ? "Terrain" : "Standard")}><Icon path="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5" /></button>
+          {TERRAIN && <button type="button" title={base === "Standard" ? "Show terrain" : "Show standard map"} aria-label={base === "Standard" ? "Show terrain" : "Show standard map"} onClick={() => setBase(base === "Standard" ? "Terrain" : "Standard")}><Icon path="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5" /></button>}
           <button type="button" title="Full screen" aria-label="Full screen" onClick={fullscreen}><Icon path="M4 9V4h5 M20 9V4h-5 M4 15v5h5 M20 15v5h-5" /></button>
         </div>
         {poi.loading && <p className={styles.mapNote}>Loading fuel, food, stays and emergency points…</p>}

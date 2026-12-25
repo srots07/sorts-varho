@@ -3,7 +3,9 @@ import type { Poi, PoiKind, PoiState, TripData } from "@vahro/core/api";
 import { adventuresFor } from "@vahro/core/data/adventures";
 import { matchesSight } from "@vahro/core/data/start";
 import { clock } from "@vahro/core/engine/plan";
-import { CHECKLIST, EMERGENCY, mapsLink, searchLink, type Tab } from "@vahro/core/data/tripView";
+import { CHECKLIST, EMERGENCY, EV_YATRA, IMD_SITE, mapsLink, searchLink, stayLinks, warningLines, type Tab } from "@vahro/core/data/tripView";
+import Chargers from "./Chargers";
+import MorePlaces from "./MorePlaces";
 
 export const SECTIONS = ["Sights", "Stay & food", "Fuel & EV", "Transport", "Safety", "Adventure"] as const;
 export type Section = (typeof SECTIONS)[number];
@@ -18,6 +20,7 @@ function PoiList({ pois, empty }: { pois: Poi[]; empty: string }) {
           <b>{p.name}</b>
           <div className="muted">{p.detail || "No further details listed"}</div>
           <a href={mapsLink(p.lat, p.lng)} target="_blank" rel="noreferrer">Directions</a>
+          {p.url && <> · <a href={p.url} target="_blank" rel="noreferrer">Details and comments</a></>}
         </div>
       ))}
     </div>
@@ -74,13 +77,14 @@ export default function Sections({ data, poi, tab, onTab, find, onFind }: {
             <h3>Stays near {data.to.name} ({by("hotel").length})</h3>
             <p className="muted">
               Room prices are not available from map data. Check them for your dates on{" "}
-              <a href={`https://www.booking.com/searchresults.html?ss=${encodeURIComponent(data.to.name)}`} target="_blank" rel="noreferrer">Booking.com</a> or{" "}
-              <a href="https://www.makemytrip.com/hotels/" target="_blank" rel="noreferrer">MakeMyTrip</a>.
+              {stayLinks(data).map((s, i) => <span key={s.name}>{i > 0 && ", "}<a href={s.url} target="_blank" rel="noreferrer">{s.name}</a></span>)}.
               The budget assumes about ₹1,200 (budget), ₹2,800 (standard) and ₹5,500 (premium) a room per night.
             </p>
             <PoiList pois={by("hotel")} empty="No stays loaded yet." />
+            <MorePlaces lat={data.to.lat} lng={data.to.lng} kind="hotel" />
             <h3>Restaurants in {data.to.name}</h3>
             <PoiList pois={by("food", "destination")} empty="No restaurants loaded yet." />
+            <MorePlaces lat={data.to.lat} lng={data.to.lng} kind="food" />
             <h3>Food and tea stops on the way</h3>
             <PoiList pois={by("food", "route")} empty="No route eateries loaded yet." />
             <h3>Toilets and rest points</h3>
@@ -93,8 +97,10 @@ export default function Sections({ data, poi, tab, onTab, find, onFind }: {
             <h2>Fuel stations on the route and at {data.to.name} ({by("fuel").length})</h2>
             <p className="muted">Listed on the map does not mean open or in stock. Listed in order of distance from {data.from.name}.</p>
             <PoiList pois={by("fuel")} empty="No fuel stations loaded yet." />
-            <h3>EV chargers ({by("ev").length})</h3>
-            <PoiList pois={by("ev")} empty="No chargers mapped here. Check your charging network's app before relying on this route." />
+            <Chargers all={by("ev")}>
+              {(list) => <PoiList pois={list} empty={by("ev").length ? "No charger is listed with this choice." : "No chargers mapped here. Check your charging network's app before relying on this route."} />}
+            </Chargers>
+            <p className="muted">Official government list: <a href={EV_YATRA.url} target="_blank" rel="noreferrer">{EV_YATRA.name}</a></p>
           </>
         )}
 
@@ -119,6 +125,11 @@ export default function Sections({ data, poi, tab, onTab, find, onFind }: {
             <div className="row">
               {EMERGENCY.map(([number, who]) => <a className="chip" key={number} href={`tel:${number}`}>Call {number} · {who}</a>)}
             </div>
+            <p className="muted">112 is the all-India number for police, fire and ambulance. <a href="https://112.gov.in" target="_blank" rel="noreferrer">About 112</a></p>
+            <h3>Weather warnings</h3>
+            {data.warnings
+              ? <div className="note">{warningLines(data.warnings).map((l) => <div key={l}>{l}</div>)}<a href={IMD_SITE} target="_blank" rel="noreferrer">Source: IMD</a></div>
+              : <p className="muted">Check <a href={IMD_SITE} target="_blank" rel="noreferrer">IMD district warnings</a> before you leave.</p>}
             <h3>Rules for this trip</h3>
             {data.rules.map((r) => (
               <div className="note" key={r.id}>

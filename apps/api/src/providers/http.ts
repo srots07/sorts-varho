@@ -14,6 +14,7 @@ export async function getJson<T>(url: string, init?: RequestInit, ttl = HOUR, ti
   const res = await fetch(url, { ...init, headers: { ...UA, ...init?.headers }, signal: AbortSignal.timeout(timeout) });
   if (!res.ok) throw new HttpError(`${new URL(url).host} returned ${res.status}`, res.status, (Number(res.headers.get("retry-after")) || 0) * 1000);
   const value = (await res.json()) as T;
+  if (!ttl) return value; // kept by the caller, or not wanted again
   if (cache.size > 300) cache.delete(cache.keys().next().value!);
   cache.set(key, { at: Date.now(), value });
   return value;

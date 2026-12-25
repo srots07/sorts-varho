@@ -8,7 +8,7 @@ import { Apple, Google, Icon, Skyline } from "@/components/login/marks";
 import styles from "@/components/login/login.module.css";
 import { setRemember, supabase, supabaseConfig } from "@/lib/supabase";
 
-const NOT_SET_UP = "Login is not set up yet. Add the Supabase keys to .env.local and restart.";
+const NOT_SET_UP = "Accounts are coming soon. You can already plan trips and save them in this browser.";
 type View = "signin" | "signup" | "otp";
 
 /* eslint-disable @next/next/no-img-element */

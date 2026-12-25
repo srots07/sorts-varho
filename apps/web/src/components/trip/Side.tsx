@@ -1,7 +1,7 @@
 import type { PoiState, TripData } from "@vahro/core/api";
 import { adventuresFor } from "@vahro/core/data/adventures";
 import { MODE_NAMES } from "@vahro/core/data/tripForm";
-import { pathOf, RATING, rupees, shortDay, weekday } from "@vahro/core/data/tripView";
+import { pathOf, RATING, rupees, shortDay, warningLines, weekday } from "@vahro/core/data/tripView";
 import type { Plan } from "@vahro/core/engine/types";
 import { Icon } from "../login/marks";
 import type { Section } from "./Sections";
@@ -51,6 +51,8 @@ export default function Side({ data, plan, onBudget }: { data: TripData; plan: P
             ))}
           </ul>
         ) : <p className="muted">A live forecast is available only for dates within about 16 days. The rating is seasonal.</p>}
+        {data.air && <p className="muted">Air now: <b>{data.air.aqi} {data.air.label}</b> ({data.air.scale}). <a href={data.air.url} target="_blank" rel="noreferrer">{data.air.source}</a></p>}
+        {!!data.warnings?.days.length && <p className="muted"><b>IMD warning.</b> {warningLines(data.warnings).join("; ")}</p>}
       </section>
 
       <section className={styles.summary}>

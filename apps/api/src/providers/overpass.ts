@@ -1,6 +1,7 @@
 import type { Place, Point } from "@vahro/core/engine/types";
 import { readCache, writeCache } from "./diskCache";
 import { getJson, HOUR, HttpError } from "./http";
+import { hasOwnPlaces, ownPlaces } from "./ownPlaces";
 
 export interface OsmElement { type: string; id: number; lat?: number; lon?: number; center?: { lat: number; lon: number }; tags?: Record<string, string> }
 
@@ -44,7 +45,8 @@ export async function overpass(body: string, deadline = Date.now() + 25_000): Pr
 /** Sights for destinations that are not in our own table yet. Hours and fees stay unknown. */
 export async function osmSights(at: Point): Promise<Place[]> {
   const q = `(nwr(around:15000,${at.lat},${at.lng})["tourism"~"^(attraction|viewpoint|museum|zoo)$"]["name"];nwr(around:15000,${at.lat},${at.lng})["historic"~"^(fort|monument|palace|ruins)$"]["name"];);out center 60;`;
-  const els = await overpass(q);
+  const isSight = (t: Record<string, string>) => /^(attraction|viewpoint|museum|zoo)$/.test(t.tourism ?? "") || /^(fort|monument|palace|ruins)$/.test(t.historic ?? "");
+  const els = hasOwnPlaces() ? ownPlaces([[at.lat, at.lng]], 15, isSight) : await overpass(q);
   // Entries with a Wikipedia or Wikidata link are more likely to be worth a visit.
   const score = (e: OsmElement) => (e.tags?.wikidata ? 2 : 0) + (e.tags?.wikipedia ? 1 : 0);
   return els.sort((a, b) => score(b) - score(a)).slice(0, 20).map((e) => ({

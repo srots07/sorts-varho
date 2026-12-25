@@ -1,10 +1,16 @@
 /** Request and response shapes of the backend. Web and mobile both import these. */
+import type { Plug } from "./data/ev";
 import type { Terrain } from "./data/destinations";
 import type { StateInfo } from "./data/states";
 import type { LatLng, Place, Plan, Rule, TripInput } from "./engine/types";
 
 export type PoiKind = "fuel" | "ev" | "food" | "toilet" | "hotel" | "hospital" | "police";
-export interface Poi { id: string; kind: PoiKind; name: string; lat: number; lng: number; detail: string; where: "route" | "destination" }
+export interface Poi { id: string; kind: PoiKind; name: string; lat: number; lng: number; detail: string; where: "route" | "destination"; /** page about this place, when its source has one */ url?: string; /** EV chargers only: what the map says about each connector */ plugs?: { plug: Plug | null; kw?: number }[] }
+
+/** Air quality now. India and US numbers are different scales, so `scale` must always be shown. */
+export interface AirQuality { aqi: number; scale: "India AQI" | "US AQI"; label: string; source: string; url: string }
+/** IMD warnings on the travel dates. No days means IMD has none for this district. */
+export interface DistrictWarnings { district: string; days: { date: string; colour: "red" | "orange" | "yellow"; text: string }[] }
 
 export interface TripData {
   input: TripInput;
@@ -16,6 +22,9 @@ export interface TripData {
   route: { distanceKm: number; coords: LatLng[] };
   places: Place[];
   weather: { date: string; max: number; min: number; rain: number }[];
+  air: AirQuality | null;
+  /** null when IMD is not connected or does not cover these dates */
+  warnings: DistrictWarnings | null;
   season: { rating: string; typical: boolean; note: string; bestMonths: number[]; alternatives: { name: string; state: string }[] };
   destination: { curated: boolean; terrain: Terrain[]; food: string[]; nearby: string[] };
   bus: StateInfo[];
@@ -23,6 +32,10 @@ export interface TripData {
 
 /** `failed`: searches that gave nothing. `limited`: a smaller backup list was used for some of them. */
 export interface PoiState { loading: boolean; pois: Poi[]; failed: number; limited?: boolean }
+
+/** Places from another service, shown apart from ours with its name. */
+export interface MorePlace { id: string; name: string; detail: string; url: string }
+export interface PlaceGroup { source: string; places: MorePlace[] }
 
 /** A trip saved to the signed-in user's account. */
 export interface SavedTrip { id: string; input: TripInput; created_at: string }

@@ -1,6 +1,9 @@
 import type { Poi, PoiKind } from "@vahro/core/api";
+import { plugOf } from "@vahro/core/data/ev";
 import { sampleLine, haversineKm } from "@vahro/core/engine/geo";
 import type { LatLng } from "@vahro/core/engine/types";
+import { chargers, isCopy } from "../providers/chargers";
+import { hasOwnPlaces, ownPlaces } from "../providers/ownPlaces";
 import { overpass, type OsmElement } from "../providers/overpass";
 import { photon, type Search } from "../providers/photon";
 
@@ -26,12 +29,16 @@ function toPoi(e: OsmElement, where: Poi["where"]): Poi | null {
   if (!kind || lat === undefined || lng === undefined) return null;
   const fuels = ["petrol", "diesel", "cng", "lpg"].filter((f) => Object.keys(t).some((k) => k.startsWith("fuel:") && t[k] === "yes" && k.includes(f === "petrol" ? "octane" : f)));
   const sockets = Object.keys(t).filter((k) => /^socket:[a-z0-9_]+$/.test(k)).map((k) => k.slice(7).replace(/_/g, " "));
+  const plugs = Object.keys(t).filter((k) => /^socket:[a-z0-9_]+$/.test(k) && t[k] !== "no").map((k) => {
+    const kw = parseFloat(t[`${k}:output`] ?? ""), watts = /\d\s*w$/i.test(t[`${k}:output`] ?? "");
+    return { plug: plugOf(k.slice(7)), ...(kw > 0 ? { kw: watts ? kw / 1000 : kw } : {}) };
+  });
   const detail = [
     t.brand ?? t.operator, fuels.join("/"), sockets.join(", "), t.cuisine?.replace(/[_;]/g, " "),
     t.stars ? `${t.stars} star` : "", t.opening_hours, t.phone ?? t["contact:phone"],
   ].filter(Boolean).join(" · ");
   const fallback = { fuel: "Fuel station", ev: "EV charger", food: "Eatery", toilet: "Public toilet", hotel: "Stay", hospital: "Hospital", police: "Police station" }[kind];
-  return { id: `${e.type}${e.id}`, kind, name: t["name:en"] ?? t.name ?? t.brand ?? fallback, lat, lng, detail, where };
+  return { id: `${e.type}${e.id}`, kind, name: t["name:en"] ?? t.name ?? t.brand ?? fallback, lat, lng, detail, where, ...(kind === "ev" && { plugs }) };
 }
 
 export async function findPlaces(req: Request) {
@@ -86,6 +93,37 @@ export async function findPlaces(req: Request) {
   const pois = new Map<string, Poi>();
   let failed = 0;
   let limited = false;
+  // Open Charge Map runs beside the others. Without its key, or if it fails, the map's own chargers are used.
+  const gap = Math.max(20, routeKm / 9);
+  const better = Promise.all([
+    ...(!part || part === "destination" ? [chargers([dest], 12, "destination")] : []),
+    ...(!part || part === "route" ? [chargers(spaced, gap / 2 + 5, "route").then((l) => l.filter(onRoute))] : []),
+  ]).then((l) => l.flat()).catch((e) => { console.error(`Open Charge Map: ${e}`); return [] as Poi[]; });
+  if (hasOwnPlaces()) {
+    const add = (list: OsmElement[], most: number, w: Poi["where"]) => {
+      // A very long road has more fuel stations than a page can show, so they are thinned evenly.
+      const step = Math.max(1, list.length / most);
+      for (let i = 0; i < list.length; i += step) {
+        const p = toPoi(list[Math.floor(i)], w);
+        if (p && !pois.has(p.id)) pois.set(p.id, p);
+      }
+    };
+    const of = (...kinds: PoiKind[]) => (t: Record<string, string>) => { const k = kindOf(t); return !!k && kinds.includes(k); };
+    if (!part || part === "destination") {
+      for (const [kind, km] of [["hotel", 6], ["food", 4], ["hospital", 12], ["police", 12], ["fuel", 12], ["ev", 12]] as const) add(ownPlaces([dest], km, of(kind)).slice(0, 150), 150, "destination");
+    }
+    if (!part || part === "route") {
+      for (const p of foodStops) for (const kind of ["food", "toilet"] as const) add(ownPlaces([p], 4, of(kind)).slice(0, 40), 40, "route");
+      const order = new Map(line.map((p, i) => [p, i]));
+      const along = ownPlaces(line, 2.5, of("fuel", "ev")).map((e) => {
+        let best = 0, km = Infinity;
+        for (const [p, i] of order) { const d = Math.abs(p[0] - e.lat!) + Math.abs(p[1] - e.lon!); if (d < km) { km = d; best = i; } }
+        return { e, best };
+      }).sort((a, b) => a.best - b.best).map((x) => x.e);
+      add(along, 1500, "route");
+    }
+    queries.length = 0;
+  }
   // One at a time: the public servers limit parallel requests.
   for (const { where, q, backup } of queries) {
     if (part && part !== where) continue;
@@ -106,6 +144,7 @@ export async function findPlaces(req: Request) {
       failed++;
     }
   }
-  const list = [...pois.values()].sort((a, b) => haversineKm(coords[0], [a.lat, a.lng]) - haversineKm(coords[0], [b.lat, b.lng]));
+  const ev = await better;
+  const list = [...[...pois.values()].filter((p) => !isCopy(p, ev)), ...ev].sort((a, b) => haversineKm(coords[0], [a.lat, a.lng]) - haversineKm(coords[0], [b.lat, b.lng]));
   return Response.json({ pois: list, failed, limited });
 }

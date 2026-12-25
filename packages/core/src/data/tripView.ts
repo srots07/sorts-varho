@@ -1,5 +1,5 @@
 /** How a planned trip is shown: names, icons, colours and texts, the same on the website and in the app. */
-import type { Poi, PoiKind } from "../api";
+import type { DistrictWarnings, Poi, PoiKind, TripData } from "../api";
 import { haversineKm } from "../engine/geo";
 import type { Item, ItemType } from "../engine/types";
 
@@ -61,6 +61,28 @@ export const time12 = (minutes: number) => {
 
 export const mapsLink = (lat: number, lng: number) => `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
 export const searchLink = (what: string) => `https://www.google.com/search?q=${encodeURIComponent(what)}`;
+
+/** Where to see real room prices, with the first stay's dates and the travellers filled in where the site allows it. */
+export function stayLinks(data: TripData): { name: string; url: string }[] {
+  const { schedule } = data.plans[1];
+  const { men, women, seniors, children } = data.input;
+  const first = (schedule.find((d) => d.items.some((i) => i.type === "checkin")) ?? schedule[0]).date;
+  const last = schedule[schedule.length - 1].date;
+  const out = last > first ? last : new Date(Date.parse(first) + 86_400_000).toISOString().slice(0, 10);
+  const q = new URLSearchParams({ ss: `${data.to.name}, India`, checkin: first, checkout: out, group_adults: String(Math.max(1, men + women + seniors)), group_children: String(children), no_rooms: "1" });
+  return [
+    { name: "Booking.com", url: `https://www.booking.com/searchresults.html?${q}` },
+    { name: "Agoda", url: "https://www.agoda.com/" },
+    { name: "MakeMyTrip", url: "https://www.makemytrip.com/hotels/" },
+  ];
+}
+
+/** The government's own list of public chargers. It has no public API, so we link to it. */
+export const EV_YATRA = { name: "EV Yatra (BEE, Government of India)", url: "https://evyatra.beeindia.gov.in" };
+export const IMD_SITE = "https://mausam.imd.gov.in";
+/** One line for each day with a warning, or a clear "none". */
+export const warningLines = (w: DistrictWarnings) => (w.days.length
+  ? w.days.map((d) => `${shortDay(d.date)}: ${d.text} (${d.colour} alert)`) : [`IMD has no warning for ${w.district} on your dates.`]);
 
 /** Season rating: [words, tone] */
 export const RATING: Record<string, [string, "ok" | "warn" | "bad"]> = { G: ["Good Time to Visit", "ok"], C: ["Travel With Caution", "warn"], A: ["Consider Other Dates", "bad"] };

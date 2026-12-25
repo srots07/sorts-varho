@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "tsx watch --env-file-if-exists=../../.env.local src/server.ts",
     "start": "tsx --env-file-if-exists=../../.env.local src/server.ts",
+    "check": "tsx --env-file-if-exists=../../.env.local src/check.ts",
     "test": "vitest run"
   },
   "dependencies": {

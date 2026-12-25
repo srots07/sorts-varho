@@ -22,7 +22,7 @@ export const STATES: StateInfo[] = [
   s("Meghalaya", "Meghalaya Transport Corporation"),
   s("Mizoram", "Mizoram State Transport"),
   s("Nagaland", "Nagaland State Transport"),
-  s("Odisha", "OSRTC", "https://osrtc.in"),
+  s("Odisha", "OSRTC", "https://odishatransport.gov.in/content/OSRTC/"),
   s("Punjab", "PRTC and Punbus"),
   s("Rajasthan", "RSRTC", "https://transport.rajasthan.gov.in/rsrtc"),
   s("Sikkim", "Sikkim Nationalised Transport"),
@@ -38,6 +38,6 @@ export const STATES: StateInfo[] = [
   s("Delhi", "DTC and interstate bus terminals", "https://dtc.delhi.gov.in", true),
   s("Jammu and Kashmir", "JKRTC", undefined, true),
   s("Ladakh", "Ladakh buses and shared taxis", undefined, true),
-  s("Lakshadweep", "Ships and flights from Kochi", "https://www.lakshadweep.gov.in", true),
+  s("Lakshadweep", "Ships and flights from Kochi", "https://lakshadweep.gov.in", true),
   s("Puducherry", "PRTC Puducherry", undefined, true),
 ];

@@ -1,7 +1,7 @@
 "use client";
 import { COPY, FIELD_ICONS } from "@vahro/core/data/loginContent";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "../login/marks";
 
 export interface MenuItem { label: string; note?: string; icon?: string; colour?: string; run?: () => void; href?: string }
@@ -37,9 +37,18 @@ export default function Header({ nav, current, name, alerts, onSearch, onAlerts,
   const [open, setOpen] = useState("");
   const toggle = (label: string) => setOpen((o) => (o === label ? "" : label));
   const close = () => setOpen("");
+  const bar = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const outside = (e: PointerEvent) => { if (!bar.current?.contains(e.target as Node)) setOpen(""); };
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, [open]);
 
   return (
-    <header className="topnav" onKeyDown={(e) => e.key === "Escape" && close()} onPointerLeave={close}>
+    <header className="topnav" onKeyDown={(e) => e.key === "Escape" && close()} ref={bar}
+      // Only a mouse leaves the menu; a finger is lifted after every tap, before the tap counts.
+      onPointerLeave={(e) => e.pointerType === "mouse" && close()}>
       <Link href="/" className="brand">
         <img src="/logo.png" alt="" />
         <span>

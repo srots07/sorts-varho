@@ -1,0 +1,27 @@
+import type { Metadata } from "next";
+import SiteShell from "@/components/SiteShell";
+import { CONTACT } from "@/lib/site";
+
+export const metadata: Metadata = { title: "Privacy – SORTS VAHRO" };
+
+export default function Privacy() {
+  return (
+    <SiteShell title="Privacy">
+      <section className="card">
+        <p>This page says what SORTS VAHRO does with your information.</p>
+        <h2>What you type</h2>
+        <p>To plan a trip we send your start, destination, dates and travel choices to our server. It does not keep a list of your trips. Trips you save without an account stay in your own browser; clear your browser data to remove them.</p>
+        <h2>If you sign in</h2>
+        <p>Your email address or phone number and the trips you save are kept in our database at Supabase, so you can open them on another device. Other visitors cannot read them. You can delete a saved trip at any time.</p>
+        <h2>Other services</h2>
+        <p>Our server sends place names and map positions, never your name, to the services that give us routes, places, weather, air quality and chargers: OSRM, OpenStreetMap (Nominatim), Open-Meteo and Open Charge Map. If we switch them on, Google, Foursquare, Mappls, IMD and data.gov.in are asked in the same way.</p>
+        <p>Your browser loads the map from OpenFreeMap, weather from Open-Meteo and fonts from Google. Like any website, they can see your internet address.</p>
+        <h2>What we do not do</h2>
+        <p>We do not show adverts, sell your information, use tracking cookies or read your phone&apos;s location. We use your internet address for a short time only, to stop misuse of the server. Our hosting companies may keep technical logs.</p>
+        <h2>Questions and deletion</h2>
+        <p>{CONTACT ? <>Write to <a href={`mailto:${CONTACT}`}>{CONTACT}</a> to ask a question or to have your account and data deleted.</> : "A contact address will be shown here before accounts are opened."}</p>
+        <p className="muted">Last changed: 25 December 2026</p>
+      </section>
+    </SiteShell>
+  );
+}

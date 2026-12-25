@@ -16,11 +16,14 @@ export function useTrips() {
 
   const load = useCallback(() => { listTrips().then(setAccount).catch((e) => setNotice(e.message)); }, []);
   useEffect(() => {
-    try { setLocal(JSON.parse(localStorage.getItem(SAVED) ?? "[]")); } catch { /* ignore bad data */ }
+    try {
+      const list = JSON.parse(localStorage.getItem(SAVED) ?? "[]");
+      if (Array.isArray(list)) setLocal(list);
+    } catch { /* ignore bad data */ }
   }, []);
   useEffect(() => { if (user) load(); else setAccount([]); }, [user, load]);
 
-  const persist = (list: TripInput[]) => { setLocal(list); localStorage.setItem(SAVED, JSON.stringify(list)); };
+  const persist = (list: TripInput[]) => { setLocal(list); try { localStorage.setItem(SAVED, JSON.stringify(list)); } catch { /* storage is blocked */ } };
   const save = async (trip: TripInput) => {
     if (!user) {
       persist([trip, ...local.filter((s) => JSON.stringify(s) !== JSON.stringify(trip))].slice(0, 10));

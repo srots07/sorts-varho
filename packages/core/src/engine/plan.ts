@@ -68,16 +68,31 @@ export function buildPlan(
   const ret = driveLeg(back, input, rules, 7 * 60, to.name, from, true);
   const warnings = [...new Set([...out.warnings, ...ret.warnings])];
 
+  const home: [number, number] = [to.lat, to.lng];
+
+  /** There and back on one day, or null when that leaves no time to see anything. */
+  const dayTrip = () => {
+    const arrived = out.days[0].arrivedAt!;
+    const visit = fillSights(places.map((p) => ({ ...p })), arrived + 15, arrived + 270, 3, home);
+    if (!visit.count) {
+      if (places.length) return null;
+      visit.items.push({ start: arrived + 15, type: "rest", title: `Free time in ${to.name}`, point: home });
+      visit.end = arrived + 135;
+    }
+    const drive = driveLeg(back, input, rules, visit.end + 15, to.name, from, true);
+    return drive.days.length === 1 ? { visit, drive } : null;
+  };
+
   let days = Math.max(1, input.days + pace.extraDays);
   const longLeg = out.driveMin > 5 * 60 || out.days.length > 1;
-  const needed = longLeg ? out.days.length + ret.days.length : 1;
+  const oneDay = longLeg ? null : dayTrip();
+  const needed = oneDay ? 1 : out.days.length + ret.days.length;
   if (days < needed) {
-    if (input.days < needed) warnings.push(`${input.days} day(s) is too short for this journey. The plan uses ${needed} days.`);
+    if (input.days < needed) warnings.push(`${input.days} ${input.days === 1 ? "day" : "days"} is too short for this journey. The plan uses ${needed} days.`);
     days = needed;
   }
 
   const pool = places.map((p) => ({ ...p }));
-  const home: [number, number] = [to.lat, to.lng];
   const schedule: Day[] = [];
   let sightCount = 0, fees = 0, localKm = 0;
   const sights = (a: number, b: number, max: number) => {
@@ -96,7 +111,11 @@ export function buildPlan(
     const items = [...d.items];
     const last = i === out.days.length - 1;
     if (last && days > 1) {
-      const arrived = d.arrivedAt! % 1440;
+      const arrived = d.arrivedAt!;
+      if (arrived >= 1170) {
+        items.push({ start: Math.max(arrived, Math.min(1439, arrived + 15)), type: "checkin", title: `Hotel check-in and overnight in ${to.name}`, point: home });
+        return push(`${from} → ${to.name}`, items);
+      }
       items.push({ start: arrived + 15, type: "rest", title: "Hotel check-in and rest", point: home });
       const evening = sights(arrived + 75, 1110, 2);
       items.push(...evening.items, stay(Math.max(1170, evening.end + 30)));
@@ -104,12 +123,13 @@ export function buildPlan(
     push(last ? `${from} → ${to.name}` : `On the road to ${to.name}`, items);
   });
 
-  if (days === 1) {
+  if (days === 1 && oneDay) {
     // Day trip: sightsee, then drive back the same day.
-    const arrived = out.days[out.days.length - 1].arrivedAt!;
-    const visit = sights(arrived + 15, arrived + 270, 3);
-    const home2 = driveLeg(back, input, rules, visit.end + 15, to.name, from, true);
-    schedule[0].items.push(...visit.items, ...home2.days.flatMap((d) => d.items));
+    const { visit, drive: home2 } = oneDay;
+    sightCount = visit.count;
+    fees = visit.fees;
+    localKm = visit.km;
+    schedule[0].items.push(...visit.items, ...home2.days[0].items);
     schedule[0].title = `${from} → ${to.name} → ${from}`;
     warnings.push(...home2.warnings.filter((w) => !warnings.includes(w)));
   } else {
@@ -128,7 +148,7 @@ export function buildPlan(
         const morning = sights(510, 750, 2);
         if (morning.count) {
           const later = driveLeg(back, input, rules, morning.end + 15, to.name, from, true);
-          items = [...morning.items, ...later.days[0].items];
+          if (later.days.length === 1) items = [...morning.items, ...later.days[0].items];
         }
       }
       if (i === 0 && isSelfDrive(input.mode)) {

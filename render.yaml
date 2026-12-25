@@ -1,0 +1,17 @@
+# Backend hosting on https://render.com: New > Blueprint > choose this repository.
+services:
+  - type: web
+    name: sorts-vahro-api
+    runtime: node
+    region: singapore
+    plan: free # sleeps when unused, so the first visit can take about a minute; a paid plan stays awake
+    buildCommand: npm ci --workspace @vahro/api --include-workspace-root=false
+    startCommand: npm run start:api
+    healthCheckPath: /health
+    envVars:
+      - { key: NODE_ENV, value: production }
+      - { key: NODE_VERSION, value: "24" }
+      - { key: CLIENT_IP_HEADER, value: cf-connecting-ip }
+      - { key: WEB_ORIGIN, sync: false } # the website's address, such as https://example.in
+      - { key: OPENCHARGEMAP_API_KEY, sync: false }
+      - { key: DATA_GOV_IN_API_KEY, sync: false }

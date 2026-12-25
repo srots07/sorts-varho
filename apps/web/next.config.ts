@@ -6,6 +6,9 @@ import type { NextConfig } from "next";
 const env = path.join(__dirname, "../../.env.local");
 if (existsSync(env)) process.loadEnvFile(env);
 
+// On Vercel a missing backend address would only show up as a broken planner, so stop the build instead.
+if (process.env.VERCEL && !process.env.NEXT_PUBLIC_API_URL) throw new Error("Set NEXT_PUBLIC_API_URL to the backend's address in the Vercel project settings.");
+
 const config: NextConfig = {
   transpilePackages: ["@vahro/core"],
   // "npm run dev:web" only: lets a phone on the home network open the site by this computer's address.

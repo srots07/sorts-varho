@@ -36,7 +36,7 @@ export async function saveTrip(req: Request) {
   if (s.error) return s.error;
   let input;
   try {
-    input = parseInput(await req.json());
+    input = parseInput(await req.json().catch(() => null));
   } catch (e) {
     return reply({ error: e instanceof Error ? e.message : "Bad request" }, 400);
   }

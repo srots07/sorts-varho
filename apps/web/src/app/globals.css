@@ -58,6 +58,7 @@ td.num { text-align: right; white-space: nowrap; font-weight: 600; }
 .item { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
 .chip { display: inline-block; background: var(--brand-soft); color: var(--brand); border-radius: 99px; padding: 4px 10px; font-size: 13px; font-weight: 600; }
 button.chip { border: 0; }
+button.chip.on { background: var(--brand); color: #fff; }
 .map { height: 480px; border-radius: 12px; z-index: 0; }
 footer { text-align: center; padding: 0 16px 28px; }
 @media (max-width: 600px) { .map { height: 360px; } .who { display: none; } .site .skyline { height: 70px; } }

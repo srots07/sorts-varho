@@ -46,9 +46,10 @@ npm run build          # website
 
 ## Not ready for the public
 
-- The free OSRM, Nominatim, Overpass and OpenStreetMap tile servers are for light testing only. Overpass is often overloaded, so fuel, food and stay lists can fail to load.
+- Fuel, food, stays, toilets, hospitals, police and sights come from our own file, `apps/api/data/places.gz` (OpenStreetMap, 24 December 2026). Refresh it about once a month with `scripts/build-places.py`. The free servers for routes (OSRM) and place names (Nominatim) are for light use only.
 - Open-Meteo's free API is for non-commercial use.
-- OpenStreetMap tiles do not show India's borders as Indian law requires.
+- In development, the map backgrounds (OpenFreeMap streets, OpenTopoMap terrain) use OpenStreetMap data, which does not show India's borders as Indian law requires.
 - Safety rules marked "not verified" in `packages/core/src/data/rules.ts` need official confirmation.
 - Prices, fees, opening hours and month ratings are estimates entered by hand.
-- No rate limiting, privacy policy or account deletion yet.
+- Accounts: no way to delete your own account yet. Add it before login is switched on.
+- The public site hides border lines, country and state names and the terrain map; have the map checked before relying on that.

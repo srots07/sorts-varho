@@ -3,7 +3,9 @@ import { rulesFor } from "@vahro/core/data/rules";
 import { STATES } from "@vahro/core/data/states";
 import { addDays, buildPlans } from "@vahro/core/engine/plan";
 import type { Point, TripInput } from "@vahro/core/engine/types";
+import { airQuality } from "../providers/airQuality";
 import { geocode } from "../providers/geocode";
+import { districtWarnings } from "../providers/imd";
 import { osmSights } from "../providers/overpass";
 import { roadRoute } from "../providers/route";
 import { forecast } from "../providers/weather";
@@ -19,7 +21,7 @@ const fail = (error: string, status = 400) => Response.json({ error }, { status 
 export async function planTrip(req: Request) {
   let input: TripInput;
   try {
-    input = parseInput(await req.json());
+    input = parseInput(await req.json().catch(() => null));
   } catch (e) {
     return fail(e instanceof Error ? e.message : "Bad request");
   }
@@ -38,6 +40,7 @@ export async function planTrip(req: Request) {
 
     const known = findDestination(input.to);
     const notes: string[] = [];
+    if (addDays(input.startDate, 1) < new Date().toISOString().slice(0, 10)) notes.push("This travel date has passed. Choose a new date before you plan around it.");
     let places = known?.places ?? [];
     if (!places.length) {
       try {
@@ -54,11 +57,14 @@ export async function planTrip(req: Request) {
     const rating = ZONE_MONTHS[zone][month - 1];
     const longest = Math.max(...plans.map((p) => p.days));
 
+    const lastDay = addDays(input.startDate, longest - 1);
+    const [weather, air, warnings] = await Promise.all([forecast(to, input.startDate, lastDay), airQuality(to), districtWarnings(to, input.startDate, lastDay)]);
+
     return Response.json({
       input, from, to, plans, rules, notes,
       route: { distanceKm: route.distanceKm, coords: route.coords },
       places,
-      weather: await forecast(to, input.startDate, addDays(input.startDate, longest - 1)),
+      weather, air, warnings,
       season: {
         rating,
         typical: !known,

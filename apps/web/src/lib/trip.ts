@@ -1,4 +1,6 @@
-import { DEFAULTS, nextWeek } from "@vahro/core/data/tripForm";
+import { VEHICLE } from "@vahro/core/data/vehicles";
+import { isDate } from "@vahro/core/validate";
+import { DEFAULTS, MODE_NAMES, nextWeek } from "@vahro/core/data/tripForm";
 import type { Tab } from "@vahro/core/data/tripView";
 import type { TripInput } from "@vahro/core/engine/types";
 
@@ -13,5 +15,11 @@ export function tripFromQuery(query: string): TripInput | null {
   if (!q.get("from") || !q.get("to")) return null;
   const out: Record<string, unknown> = { ...DEFAULTS, startDate: nextWeek() };
   for (const k of Object.keys(DEFAULTS)) if (q.get(k)) out[k] = NUMBERS.includes(k) ? Number(q.get(k)) : q.get(k);
-  return out as unknown as TripInput;
+  // A mistyped or cut-off link still opens: anything unusable gets its usual value.
+  const trip = out as unknown as TripInput;
+  for (const k of NUMBERS) if (!Number.isFinite(out[k])) out[k] = DEFAULTS[k as keyof TripInput];
+  if (!isDate(trip.startDate)) trip.startDate = nextWeek();
+  if (!(trip.mode in MODE_NAMES)) trip.mode = DEFAULTS.mode;
+  if (!(trip.fuel in VEHICLE)) trip.fuel = DEFAULTS.fuel;
+  return trip;
 }
