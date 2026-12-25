@@ -16,8 +16,10 @@ export default function Privacy() {
         <h2>Other services</h2>
         <p>Our server sends place names and map positions, never your name, to the services that give us routes, places, weather, air quality and chargers: OSRM, OpenStreetMap (Nominatim), Open-Meteo and Open Charge Map. Official alerts come from SACHET (National Disaster Management Authority), which is told nothing about your trip. If we switch them on, Google, Foursquare, Mappls, IMD and data.gov.in are asked in the same way.</p>
         <p>Your browser loads the map from OpenFreeMap, weather from Open-Meteo and fonts from Google. Like any website, they can see your internet address.</p>
+        <h2>Your location</h2>
+        <p>We use your location only when you press a button for it and allow it in your browser. On the live map (“Start Trip”) the position stays on your device, and it stops when you close the map. If you choose “Directions from my location”, your position is sent through our server to the route service (OSRM), then again whenever you leave the road, until you close the live map. If you choose “Use my location” as the start, it is sent through our server to OpenStreetMap (Nominatim) to find the name of your area. Our server does not save these positions. The start you chose, to about 100 metres, stays in the address of the trip page and in trips you save, so anyone you share that link with can see it. The map pictures for the area around you come from OpenFreeMap, so it can tell roughly which area you are looking at.</p>
         <h2>What we do not do</h2>
-        <p>We do not show adverts, sell your information, use tracking cookies or read your phone&apos;s location. We use your internet address for a short time only, to stop misuse of the server. Our hosting companies may keep technical logs.</p>
+        <p>We do not show adverts, sell your information or use tracking cookies. We use your internet address for a short time only, to stop misuse of the server. Our hosting companies may keep technical logs.</p>
         <h2>Questions and deletion</h2>
         <p>{CONTACT ? <>Write to <a href={`mailto:${CONTACT}`}>{CONTACT}</a> to ask a question or to have your account and data deleted.</> : "A contact address will be shown here before accounts are opened."}</p>
         <p className="muted">Last changed: 25 December 2026</p>

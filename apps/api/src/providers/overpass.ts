@@ -42,18 +42,29 @@ export async function overpass(body: string, deadline = Date.now() + 25_000): Pr
   throw last;
 }
 
+/** Companies, housing and private homes that people put on the map as an "attraction". */
+const NOT_A_SIGHT = /\b(ltd|limited|pvt|llp|industr(y|ies)|engineering|enterprises?|traders?|composites?|fib(er|re)s?|colony|society|apartments?|residency|chambers|chembers|bungalow no|mohalla|school|bowling|dlf)\b|khan house|bachchan|bacchan|\bmy (home|house)\b/i;
+/** What kind of sight this is, or null when it is not one. */
+export function sightKind(t: Record<string, string>): string | null {
+  const name = t["name:en"] ?? t.name ?? "";
+  if (!t.wikidata && !t.wikipedia && (NOT_A_SIGHT.test(name) || !/[a-z\u0900-\u0d7f]{3}/i.test(name))) return null;
+  if (t.sight) return t.sight;
+  if (/^(fort|monument|palace|ruins|castle|archaeological_site|tomb|monastery)$/.test(t.historic ?? "")) return t.historic.replace("_", " ");
+  return /^(attraction|viewpoint|museum|zoo|theme_park|aquarium)$/.test(t.tourism ?? "") ? t.tourism.replace("_", " ") : null;
+}
+const isSight = (t: Record<string, string>) => !!sightKind(t);
+/** Places with a Wikipedia or Wikidata link are more likely to be worth a visit. */
+export const fame = (e: OsmElement) => (e.tags?.wikidata ? 2 : 0) + (e.tags?.wikipedia ? 1 : 0);
+
 /** Sights for destinations that are not in our own table yet. Hours and fees stay unknown. */
 export async function osmSights(at: Point): Promise<Place[]> {
   const q = `(nwr(around:15000,${at.lat},${at.lng})["tourism"~"^(attraction|viewpoint|museum|zoo)$"]["name"];nwr(around:15000,${at.lat},${at.lng})["historic"~"^(fort|monument|palace|ruins)$"]["name"];);out center 60;`;
-  const isSight = (t: Record<string, string>) => /^(attraction|viewpoint|museum|zoo)$/.test(t.tourism ?? "") || /^(fort|monument|palace|ruins)$/.test(t.historic ?? "");
   const els = hasOwnPlaces() ? ownPlaces([[at.lat, at.lng]], 15, isSight) : await overpass(q);
-  // Entries with a Wikipedia or Wikidata link are more likely to be worth a visit.
-  const score = (e: OsmElement) => (e.tags?.wikidata ? 2 : 0) + (e.tags?.wikipedia ? 1 : 0);
-  return els.sort((a, b) => score(b) - score(a)).slice(0, 20).map((e) => ({
+  return els.sort((a, b) => fame(b) - fame(a)).slice(0, 20).map((e) => ({
     name: e.tags!["name:en"] ?? e.tags!.name,
     lat: e.lat ?? e.center!.lat,
     lng: e.lon ?? e.center!.lon,
-    kind: (e.tags!.tourism ?? e.tags!.historic ?? "sight").replace("_", " "),
+    kind: sightKind(e.tags!)!,
     minutes: 60,
   }));
 }

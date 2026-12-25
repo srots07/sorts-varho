@@ -2,10 +2,11 @@
 import type { Plug } from "./data/ev";
 import type { Terrain } from "./data/destinations";
 import type { StateInfo } from "./data/states";
+import type { Turn } from "./engine/turns";
 import type { LatLng, Place, Plan, Rule, TripInput } from "./engine/types";
 
-export type PoiKind = "fuel" | "ev" | "food" | "toilet" | "hotel" | "hospital" | "police" | "train" | "bus" | "busstop" | "airport" | "ferry";
-export interface Poi { id: string; kind: PoiKind; name: string; lat: number; lng: number; detail: string; where: "route" | "destination" | "start"; /** page about this place, when its source has one */ url?: string; /** EV chargers only: what the map says about each connector */ plugs?: { plug: Plug | null; kw?: number }[] }
+export type PoiKind = "sight" | "fuel" | "ev" | "food" | "toilet" | "hotel" | "hospital" | "police" | "train" | "bus" | "busstop" | "airport" | "ferry";
+export interface Poi { id: string; kind: PoiKind; name: string; lat: number; lng: number; detail: string; where: "route" | "destination" | "start"; /** page about this place, when its source has one */ url?: string; /** sights on the way only: road distance from the start and distance off the road */ atKm?: number; offKm?: number; /** EV chargers only: what the map says about each connector */ plugs?: { plug: Plug | null; kw?: number }[] }
 
 /** Air quality now. India and US numbers are different scales, so `scale` must always be shown. */
 export interface AirQuality { aqi: number; scale: "India AQI" | "US AQI"; label: string; source: string; url: string }
@@ -37,6 +38,9 @@ export interface TripData {
 
 /** `failed`: searches that gave nothing. `limited`: a smaller backup list was used for some of them. */
 export interface PoiState { loading: boolean; pois: Poi[]; failed: number; limited?: boolean }
+
+/** The road between two points with every turn, for the live map. */
+export interface Directions { distanceKm: number; coords: LatLng[]; turns: Turn[] }
 
 /** Places from another service, shown apart from ours with its name. */
 export interface MorePlace { id: string; name: string; detail: string; url: string }

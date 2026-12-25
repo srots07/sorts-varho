@@ -19,6 +19,9 @@
 .tiers small { font-size: 10.5px; color: var(--mute); }
 .tiers b { font-size: 14.5px; }
 .page .tiers button[aria-pressed="true"] { border: 2px solid var(--brand); background: var(--brand-soft); padding: 7px 3px; }
+.page .startTrip { display: flex; justify-content: center; align-items: center; gap: 8px; margin: 8px 12px 2px; padding: 12px; border: 0; border-radius: 99px; background: #c2410c; color: #fff; font-size: 15px; font-weight: 800; }
+.page .startTrip:hover { background: #9a3412; }
+.startTrip small { font-size: 12px; font-weight: 600; }
 .leftTabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 8px 12px 12px; border-bottom: 1px solid var(--line); }
 .page .leftTabs button { display: flex; justify-content: center; align-items: center; gap: 7px; border: 0; padding: 10px 4px; font-size: 13.5px; background: none; }
 .page .leftTabs button[aria-pressed="true"] { background: var(--brand); color: #fff; }
@@ -126,7 +129,7 @@
 @media (prefers-reduced-motion: reduce) { .page * { animation: none !important; transition: none !important; } }
 @media print {
   .day summary b, .now em { padding: 0 !important; background: none !important; color: #0b4a3c !important; }
-  .day summary svg, .saved, .center, .bottom, .edit, .actions, .leftTabs, .tiers, .page :global(#sections), .page :global(#sections + .card) { display: none; }
+  .day summary svg, .saved, .center, .bottom, .edit, .startTrip, .actions, .leftTabs, .tiers, .page :global(#sections), .page :global(#sections + .card) { display: none; }
   .board { display: block; } .left, .side > section { box-shadow: none; overflow: visible; }
   .scroll { max-height: none; overflow: visible; } .cover { color: #000; background: none !important; padding: 0 0 10px; }
   .day { break-inside: auto; } .day li { break-inside: avoid; }

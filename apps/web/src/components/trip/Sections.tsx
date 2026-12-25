@@ -3,7 +3,7 @@ import type { Poi, PoiKind, PoiState, TripData } from "@vahro/core/api";
 import { adventuresFor } from "@vahro/core/data/adventures";
 import { matchesSight } from "@vahro/core/data/start";
 import { clock } from "@vahro/core/engine/plan";
-import { ALERT_COLOURS, ALERT_SITE, alertTime, alertTitle, ALERTS_DOWN, CHECKLIST, EMERGENCY, EV_YATRA, IMD_SITE, mapsLink, NO_ALERTS, searchLink, stayLinks, STOPS, STOPS_NOTE, stopsOf, warningLines, type Tab } from "@vahro/core/data/tripView";
+import { ALERT_COLOURS, ALERT_SITE, alertTime, alertTitle, ALERTS_DOWN, CHECKLIST, EMERGENCY, EV_YATRA, IMD_SITE, mapsLink, moreSights, NO_ALERTS, searchLink, SIGHTS_NOTE, stayLinks, STOPS, STOPS_NOTE, stopsOf, warningLines, wayText, type Tab } from "@vahro/core/data/tripView";
 import Chargers from "./Chargers";
 import MorePlaces from "./MorePlaces";
 
@@ -36,7 +36,11 @@ export default function Sections({ data, poi, tab, onTab, find, onFind }: {
   const activities = adventuresFor(data.destination.terrain);
   const sights = find && tab === "Sights" ? data.places.filter((p) => matchesSight(find, p)) : data.places;
   const chosen = find && tab === "Adventure" ? activities.filter((a) => a.name === find) : activities;
-  const found = tab === "Sights" ? sights.length : chosen.length;
+  const more = moreSights(data, poi.pois);
+  const pick = (list: Poi[]) => (find && tab === "Sights" ? list.filter((p) => matchesSight(find, { name: p.name, kind: p.detail })) : list);
+  const some = sights.length + pick(more.near).length + pick(more.way).length;
+  const near = some ? pick(more.near) : more.near, way = some ? pick(more.way) : more.way;
+  const found = tab === "Sights" ? some : chosen.length;
   const only = find && (tab === "Sights" || tab === "Adventure") && (
     <p className="row" role="status">
       <span>{found ? <>Showing <b>{find}</b> only.</> : <>We have no <b>{find.toLowerCase()}</b> listed for {data.to.name} yet, so here is everything.</>}</span>
@@ -56,7 +60,7 @@ export default function Sections({ data, poi, tab, onTab, find, onFind }: {
             {data.destination.nearby.length > 0 && <p>Nearby for spare time: {data.destination.nearby.join(", ")}</p>}
             {!data.destination.curated && <p className="muted">These come straight from OpenStreetMap and have not been checked by our team.</p>}
             <div className="list">
-              {(sights.length ? sights : data.places).map((p) => (
+              {(some ? sights : data.places).map((p) => (
                 <div className="item" key={p.name + p.lat}>
                   <b>{p.name}</b>
                   <div className="muted">
@@ -68,6 +72,11 @@ export default function Sections({ data, poi, tab, onTab, find, onFind }: {
               ))}
             </div>
             {!data.places.length && <p className="muted">No places listed yet for this destination.</p>}
+            <h3>On the way from {data.from.name} to {data.to.name}{way.length > 0 && ` (${way.length})`}</h3>
+            <PoiList pois={way.map((p) => ({ ...p, detail: wayText(p, data) }))} empty={poi.loading ? "Loading…" : "No sights found within 10 km of the road."} />
+            <h3>More places near {data.to.name}{near.length > 0 && ` (${near.length})`}</h3>
+            <PoiList pois={near} empty={poi.loading ? "Loading…" : "No more places found within 20 km."} />
+            <p className="muted">{SIGHTS_NOTE}</p>
           </>
         )}
 

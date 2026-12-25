@@ -60,6 +60,9 @@
 .home :global(.box) { display: flex; flex-direction: row; align-items: center; gap: 10px; min-width: 0; padding: 7px 12px; border: 1.5px solid var(--line); border-radius: 13px; color: var(--mute); font-size: 11.5px; font-weight: 600; }
 .home :global(.box:focus-within) { border-color: var(--green); }
 .home :global(.box > svg), .home :global(.box summary > svg) { flex-shrink: 0; color: var(--ink); }
+.home :global(.box > label) { display: grid; flex: 1; min-width: 0; line-height: 1.55; font-size: inherit; font-weight: inherit; color: inherit; }
+.home :global(.box .mine) { display: grid; place-items: center; flex-shrink: 0; width: 34px; height: 34px; margin-right: -5px; padding: 0; border: 0; border-radius: 50%; background: #e6f1ee; color: var(--green); }
+.home :global(.box .mine:disabled) { opacity: .5; }
 .home :global(.box > span) { display: grid; flex: 1; min-width: 0; }
 .home :global(.box input) { width: 100%; min-width: 0; border: 0; border-radius: 0; padding: 2px 0; background: none; outline: 0; font-size: 14.5px; font-weight: 700; color: var(--ink); }
 .home :global(.box > span), .home :global(.people summary span) { line-height: 1.55; }

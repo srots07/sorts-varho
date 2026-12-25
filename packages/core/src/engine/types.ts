@@ -1,3 +1,4 @@
+import type { Turn } from "./turns";
 export type LatLng = [number, number];
 
 export type Mode = "car" | "bike" | "ev" | "rental" | "govt_bus" | "private_bus" | "train";
@@ -34,6 +35,9 @@ export interface Route {
   coords: LatLng[];
   /** share of the road that winds, 0 to 1; hill roads are slower than the router thinks */
   winding?: number;
+  /** nearly every point of the road, for the live map */
+  fine?: LatLng[];
+  turns?: Turn[];
 }
 
 export interface Place {

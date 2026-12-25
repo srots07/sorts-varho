@@ -1,9 +1,10 @@
 "use client";
-import { KINDS, mapsLink, type MapKind as Kind } from "@vahro/core/data/tripView";
+import { KINDS, mapPoints, mapsLink, type MapKind as Kind } from "@vahro/core/data/tripView";
 import type { PoiState, TripData } from "@vahro/core/api";
 import type * as MapLibre from "maplibre-gl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../login/marks";
+import { addRoute, loadMap, noBorders, STREETS, toBounds } from "./mapBase";
 import styles from "./trip.module.css";
 
 const TERRAIN_STYLE: MapLibre.StyleSpecification = {
@@ -25,55 +26,14 @@ const TERRAIN_STYLE: MapLibre.StyleSpecification = {
 };
 
 const STYLES: Record<"Standard" | "Terrain", string | MapLibre.StyleSpecification> = {
-  Standard: "https://tiles.openfreemap.org/styles/liberty",
+  Standard: STREETS,
   Terrain: TERRAIN_STYLE,
 };
 
 /** The terrain pictures have foreign-drawn borders in them and are for light use only, so the public site leaves them out. */
 const TERRAIN = process.env.NODE_ENV !== "production";
-/**
- * OpenStreetMap does not draw India's borders as Indian law requires, so no border lines or
- * country and state names are shown. A licensed Indian map can bring them back.
- */
-const noBorders: MapLibre.TransformStyleFunction = (_, next) => ({
-  ...next,
-  layers: next.layers.filter((l) => !("source-layer" in l && (l["source-layer"] === "boundary" || /country|state/.test(l.id)))),
-});
-
 const MIN_GAP = 30; // pixels between marker centres
 const SAME_KIND_GAP = 105; // on "All", so one kind cannot fill the whole route
-
-function toBounds(ml: typeof MapLibre, coords: [number, number][]) {
-  const b = new ml.LngLatBounds();
-  for (const [lat, lng] of coords) b.extend([lng, lat]);
-  return b;
-}
-
-function addRoute(map: MapLibre.Map, coords: [number, number][]) {
-  if (map.getSource("route")) return;
-  map.addSource("route", {
-    type: "geojson",
-    data: {
-      type: "Feature",
-      properties: {},
-      geometry: { type: "LineString", coordinates: coords.map(([lat, lng]) => [lng, lat]) },
-    },
-  });
-  map.addLayer({
-    id: "route-outline",
-    type: "line",
-    source: "route",
-    layout: { "line-join": "round", "line-cap": "round" },
-    paint: { "line-color": "#ffffff", "line-width": 9, "line-opacity": 0.9 },
-  });
-  map.addLayer({
-    id: "route-line",
-    type: "line",
-    source: "route",
-    layout: { "line-join": "round", "line-cap": "round" },
-    paint: { "line-color": "#1a63f0", "line-width": 5 },
-  });
-}
 
 export default function PlanMap({ data, poi, onRetry }: { data: TripData; poi: PoiState; onRetry: () => void }) {
   const wrap = useRef<HTMLDivElement>(null);
@@ -83,10 +43,7 @@ export default function PlanMap({ data, poi, onRetry }: { data: TripData; poi: P
   const [base, setBase] = useState<keyof typeof STYLES>("Standard");
   const currentBase = useRef<keyof typeof STYLES>("Standard");
 
-  const points = useMemo(() => [
-    ...data.places.map((p) => ({ kind: "sight" as Kind, lat: p.lat, lng: p.lng, name: p.name })),
-    ...poi.pois.map((p) => ({ kind: p.kind as Kind, lat: p.lat, lng: p.lng, name: p.name })),
-  ], [data.places, poi.pois]);
+  const points = useMemo(() => mapPoints(data, poi.pois), [data, poi.pois]);
 
   const count = (kind: Kind) => points.filter((p) => p.kind === kind).length;
   const chosen = KINDS.find(([kind]) => kind === show);
@@ -106,10 +63,8 @@ export default function PlanMap({ data, poi, onRetry }: { data: TripData; poi: P
     const box = el.current!;
     const resize = new ResizeObserver(() => live?.resize());
     (async () => {
-      const ml = await import("maplibre-gl");
+      const ml = await loadMap();
       if (stop) return;
-      // The bundler moves files, so the map has to be told where its worker is. Without it no streets or route are drawn.
-      ml.setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href);
       const line = data.route.coords;
       const m = new ml.Map({
         container: box,
@@ -174,7 +129,7 @@ export default function PlanMap({ data, poi, onRetry }: { data: TripData; poi: P
         for (const p of points) {
           if (p.kind !== kind || !inView(p.lat, p.lng)) continue;
           const pt = map.map.project([p.lng, p.lat]);
-          const limit = (qKind: Kind) => (show === "all" && qKind === kind && kind !== "sight" ? SAME_KIND_GAP : MIN_GAP);
+          const limit = (qKind: Kind) => (show === "all" && qKind === kind && (kind !== "sight" || p.more) ? SAME_KIND_GAP : MIN_GAP);
           const crowded = placed.some((q) => Math.hypot(q.x - pt.x, q.y - pt.y) < limit(q.kind));
           if (crowded) continue;
           placed.push({ x: pt.x, y: pt.y, kind });
@@ -228,7 +183,7 @@ export default function PlanMap({ data, poi, onRetry }: { data: TripData; poi: P
           {TERRAIN && <button type="button" title={base === "Standard" ? "Show terrain" : "Show standard map"} aria-label={base === "Standard" ? "Show terrain" : "Show standard map"} onClick={() => setBase(base === "Standard" ? "Terrain" : "Standard")}><Icon path="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5" /></button>}
           <button type="button" title="Full screen" aria-label="Full screen" onClick={fullscreen}><Icon path="M4 9V4h5 M20 9V4h-5 M4 15v5h5 M20 15v5h-5" /></button>
         </div>
-        {poi.loading && <p className={styles.mapNote}>Loading stations, fuel, food, stays and emergency points…</p>}
+        {poi.loading && <p className={styles.mapNote}>Loading sights, stations, fuel, food, stays and emergency points…</p>}
         {!poi.loading && (chosen && !count(chosen[0])
           ? <p className={styles.mapNote}>{poi.failed ? `${chosen[1]} did not load.` : `No ${chosen[1].toLowerCase().replace("ev", "EV")} found on the map for this trip.`} {(poi.failed > 0 || poi.limited) && <button type="button" onClick={onRetry}>Retry</button>}</p>
           : (poi.failed > 0 || poi.limited) && <p className={styles.mapNote}>{poi.failed ? "Some places did not load." : "Map service is busy, so this list is shorter."} <button type="button" onClick={onRetry}>Retry</button></p>)}

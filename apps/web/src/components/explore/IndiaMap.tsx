@@ -27,10 +27,23 @@ export default function IndiaMap({ onState, onPlace }: { onState: (name: string)
     onPointerEnter: () => setOver(label), onPointerLeave: () => setOver(""), onFocus: () => setOver(label), onBlur: () => setOver(""),
   });
 
+  /** The dots are only a few pixels wide, so a press close to one counts as a press on it. Fingers get more room than a mouse. */
+  const nearDot = (e: React.MouseEvent<SVGSVGElement>) => {
+    if ((e.target as Element).tagName === "circle" || !e.detail) return; // on a dot already, or pressed with the keyboard
+    let best: Element | null = null, least = (e.nativeEvent as PointerEvent).pointerType === "touch" ? 14 : 8;
+    for (const dot of e.currentTarget.querySelectorAll('circle[role="button"]')) {
+      const r = dot.getBoundingClientRect(), d = Math.hypot(r.x + r.width / 2 - e.clientX, r.y + r.height / 2 - e.clientY);
+      if (d <= least) { best = dot; least = d; }
+    }
+    if (!best) return;
+    e.stopPropagation();
+    best.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  };
+
   return (
     <div className={styles.mapRow}>
       <div className={styles.india}>
-        <svg viewBox={`0 0 ${MAP_SIZE.width} ${MAP_SIZE.height}`} aria-label="Map of India by state and union territory" role="group">
+        <svg viewBox={`0 0 ${MAP_SIZE.width} ${MAP_SIZE.height}`} aria-label="Map of India by state and union territory" role="group" onClickCapture={nearDot}>
           {STATES.map(({ name }, i) => (
             <path key={name} d={STATE_PATHS[name]} fill={lit(name) ? stateColour(i) : "#dfe7ea"} data-state={name}
               className={lit(name) ? styles.region : undefined} {...(lit(name) ? pressable(name, () => onState(name)) : {})} />

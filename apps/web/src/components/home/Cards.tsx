@@ -1,4 +1,5 @@
 "use client";
+import { placeName } from "@vahro/core/data/myPlace";
 import { noticesFor, TRENDING, type Notice, type Now } from "@vahro/core/data/home";
 import { findDestination } from "@vahro/core/data/destinations";
 import { photoFile } from "@vahro/core/data/photoCredits";
@@ -78,7 +79,7 @@ export function MyTrips({ trips, signedIn, onOpen, onRemove }: {
           <article className="trip" key={key}>
             {photo && <img src={photo} alt="" />}
             <div>
-              <b>{t.from} → {t.to}</b>
+              <b>{placeName(t.from)} → {placeName(t.to)}</b>
               <span>{fullDate(t.startDate)} · {t.days} days</span>
               <span>{t.men + t.women + t.children + t.seniors} travellers</span>
               <div className="row">

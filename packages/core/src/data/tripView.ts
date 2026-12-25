@@ -6,7 +6,7 @@ import type { Item, ItemType } from "../engine/types";
 /** Parts of a trip that a link or a button can open. */
 export type Tab = "Day plan" | "Map" | "Budget" | "Sights" | "Stay & food" | "Fuel & EV" | "Transport" | "Safety" | "Adventure";
 
-export type MapKind = PoiKind | "sight";
+export type MapKind = PoiKind;
 /** [kind, label, colour, icon], most useful first: when markers would overlap, the earlier kind wins. */
 export const KINDS: [MapKind, string, string, string][] = [
   ["sight", "Sights", "#0f7a55", "M4 8h3l2-3h6l2 3h3v11H4z M12 16a3.200 3.200 0 1 0 0-6.400 3.200 3.200 0 0 0 0 6.400z"],
@@ -49,6 +49,24 @@ export function nearestPlace(item: Item, pois: Poi[]): { place: Poi; km: number 
     if (d < km) { place = p; km = d; }
   }
   return place ? { place, km } : null;
+}
+
+/** Sights beyond the planned ones: near the destination, and on the way in the order you pass them. */
+export function moreSights(data: TripData, pois: Poi[]): { near: Poi[]; way: Poi[] } {
+  const extra = pois.filter((p) => p.kind === "sight" && !data.places.some((q) => q.name.toLowerCase() === p.name.toLowerCase() || haversineKm([p.lat, p.lng], [q.lat, q.lng]) < 0.15));
+  const known = (p: Poi) => Number(p.detail.includes("well known")), km = (p: Poi) => haversineKm([data.to.lat, data.to.lng], [p.lat, p.lng]);
+  return { near: extra.filter((p) => p.where === "destination").sort((a, b) => known(b) - known(a) || km(a) - km(b)), way: extra.filter((p) => p.where === "route").sort((a, b) => a.atKm! - b.atKm!) };
+}
+export const wayText = (p: Poi, data: TripData) => `${p.detail} · ${Math.round(p.atKm!)} km from ${data.from.name} · ${p.offKm! < 1 ? "beside the road" : `about ${Math.round(p.offKm!)} km off the road`}`;
+export const SIGHTS_NOTE = "From OpenStreetMap, not checked by our team. Check opening days, and that the road to the place is open, before you turn off.";
+export interface MapPoint { kind: MapKind; lat: number; lng: number; name: string; /** not in the plan, so it gives way to other markers */ more?: boolean }
+export function mapPoints(data: TripData, pois: Poi[]): MapPoint[] {
+  const { near, way } = moreSights(data, pois);
+  return [
+    ...data.places.map(({ lat, lng, name }) => ({ kind: "sight" as const, lat, lng, name })),
+    ...[...near, ...way].map(({ lat, lng, name }) => ({ kind: "sight" as const, lat, lng, name, more: true })),
+    ...pois.filter((p) => p.kind !== "sight").map(({ kind, lat, lng, name }) => ({ kind, lat, lng, name })),
+  ];
 }
 
 /** Public transport places in the Transport part: [kind, title, text when there is none]. */

@@ -7,6 +7,7 @@ import { navItems } from "@/components/home/nav";
 import SearchCard from "@/components/home/SearchCard";
 import { Footer } from "@/components/SiteShell";
 import Itinerary, { type LeftTab } from "@/components/trip/Itinerary";
+import LiveTrip from "@/components/trip/LiveTrip";
 import PlanMap from "@/components/trip/PlanMap";
 import Sections, { isSection, type Section } from "@/components/trip/Sections";
 import Start from "@/components/trip/Start";
@@ -16,6 +17,7 @@ import { post } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { tripFromQuery, tripUrl } from "@/lib/trip";
 import { DEFAULTS, nextWeek } from "@vahro/core/data/tripForm";
+import { placeName } from "@vahro/core/data/myPlace";
 import type { Tab } from "@vahro/core/data/tripView";
 import { useTrips } from "@/lib/useTrips";
 import { loadPlaces } from "@vahro/core/engine/places";
@@ -37,6 +39,8 @@ function Trip() {
   const [left, setLeft] = useState<LeftTab>("Itinerary");
   const [section, setSection] = useState<Section>("Sights");
   const [formTab, setFormTab] = useState<Tab>("Day plan");
+  const [live, setLive] = useState(false);
+  const endLive = useCallback(() => setLive(false), []);
   const [find, setFind] = useState("");
   const [attempt, setAttempt] = useState(0);
   const request = useRef(0);
@@ -64,6 +68,7 @@ function Trip() {
   useEffect(() => {
     const id = ++request.current;
     setData(null);
+    setLive(false);
     setError("");
     setEditing(!trip);
     setForm(trip ?? { ...DEFAULTS, startDate: nextWeek() });
@@ -123,17 +128,18 @@ function Trip() {
             <SearchCard value={form} onChange={setForm} onSubmit={() => submit()} busy={busy} error={error} tab={formTab} onTab={setFormTab} toRef={toRef} />
           </div>
         )}
-        {busy && <p className={styles.busy} role="status"><i /> Planning your trip{trip && ` from ${trip.from} to ${trip.to}`}…</p>}
+        {busy && <p className={styles.busy} role="status"><i /> Planning your trip{trip && ` from ${placeName(trip.from)} to ${placeName(trip.to)}`}…</p>}
         {!data && !busy && <Start to={form.to} open={open} />}
         {data && plan && (
           <>
             <div className={styles.board}>
-              <Itinerary data={data} poi={poi} plan={plan} onTier={setTier} tab={left} onTab={setLeft} notice={notice} onSave={() => save(data.input)} onEdit={edit} />
+              <Itinerary data={data} poi={poi} plan={plan} onTier={setTier} tab={left} onTab={setLeft} notice={notice} onSave={() => save(data.input)} onEdit={edit} onLive={() => setLive(true)} />
               <div id="map" className={styles.center}><PlanMap data={data} poi={poi} onRetry={() => loadPois(data, request.current, poi.pois)} /></div>
               <Side data={data} plan={plan} onBudget={() => show("Budget")} onSafety={() => show("Safety")} />
               <BottomCards data={data} poi={poi} onOpen={show} />
             </div>
             <Sections data={data} poi={poi} tab={section} onTab={(t) => { setSection(t); setFind(""); }} find={find} onFind={setFind} />
+            {live && <LiveTrip data={data} poi={poi} plan={plan} onClose={endLive} />}
           </>
         )}
       </main>

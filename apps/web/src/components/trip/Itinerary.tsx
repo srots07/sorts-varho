@@ -13,9 +13,9 @@ function Nearest({ item, pois }: { item: Item; pois: Poi[] }) {
   return near && <a href={mapsLink(near.place.lat, near.place.lng)} target="_blank" rel="noreferrer">{near.place.name} ({near.km.toFixed(1)} km off)</a>;
 }
 
-export default function Itinerary({ data, poi, plan, onTier, tab, onTab, notice, onSave, onEdit }: {
+export default function Itinerary({ data, poi, plan, onTier, tab, onTab, notice, onSave, onEdit, onLive }: {
   data: TripData; poi: PoiState; plan: Plan; onTier: (t: Tier) => void; tab: LeftTab; onTab: (t: LeftTab) => void;
-  notice: string; onSave: () => void; onEdit: () => void;
+  notice: string; onSave: () => void; onEdit: () => void; onLive: () => void;
 }) {
   const { men, women, children, seniors, budget } = data.input;
   const people = men + women + children + seniors;
@@ -54,6 +54,8 @@ export default function Itinerary({ data, poi, plan, onTier, tab, onTab, notice,
           </button>
         ))}
       </div>
+
+      <button type="button" className={styles.startTrip} onClick={onLive}><Icon path="M3 11l18-8-8 18-2-8z" size={19} /> Start Trip <small>live road map</small></button>
 
       <div className={styles.leftTabs}>
         {([["Itinerary", "M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z M4 10h16 M8 3v4 M16 3v4"], ["Budget", "M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h11"], ["Details", "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 11v5 M12 8h.010"]] as [LeftTab, string][]).map(([label, path]) => (

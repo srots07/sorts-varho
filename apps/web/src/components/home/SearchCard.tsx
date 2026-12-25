@@ -4,9 +4,11 @@ import { PROMISES } from "@vahro/core/data/home";
 import { DESTINATIONS, findDestination } from "@vahro/core/data/destinations";
 import { FUELS, headCount, localDate, MODES, PEOPLE, peopleText, withFuel, withMode } from "@vahro/core/data/tripForm";
 import { fullDate, type Tab } from "@vahro/core/data/tripView";
+import { placeName } from "@vahro/core/data/myPlace";
 import { VEHICLE } from "@vahro/core/data/vehicles";
 import type { Fuel, Mode, TripInput } from "@vahro/core/engine/types";
 import { useEffect, useRef, useState } from "react";
+import { post } from "@/lib/api";
 import { Icon } from "../login/marks";
 
 export const MODE_TABS: [string, Tab, string][] = [
@@ -38,6 +40,27 @@ export default function SearchCard({ value, onChange, onSubmit, busy, error, tab
   tab: Tab; onTab: (t: Tab) => void; toRef: React.RefObject<HTMLInputElement | null>;
 }) {
   const [more, setMore] = useState(false);
+  const [finding, setFinding] = useState(false);
+  const [lost, setLost] = useState("");
+  const latest = useRef(value);
+  useEffect(() => { latest.current = value; });
+  /** Only on this button: asks the browser where the visitor is and fills in the area's name. */
+  const useMyLocation = () => {
+    setLost("");
+    if (!navigator.geolocation || !window.isSecureContext) return setLost("Your location works only on a secure (https) address. Please type a starting place.");
+    setFinding(true);
+    navigator.geolocation.getCurrentPosition(async ({ coords: c }) => {
+      try {
+        const res = await post("/api/where", { at: [c.latitude, c.longitude] });
+        const body = await res.json();
+        if (res.ok) onChange({ ...latest.current, from: body.from }); else setLost(body.error);
+      } catch { setLost("Could not find your location's name. Please type a starting place."); }
+      setFinding(false);
+    }, (e) => {
+      setFinding(false);
+      setLost(e.code === e.PERMISSION_DENIED ? "Location is turned off for this site. Allow it in your browser's site settings, or type a starting place." : "Your location could not be found. Please type a starting place.");
+    }, { enableHighAccuracy: true, timeout: 15_000, maximumAge: 60_000 });
+  };
   const [today, setToday] = useState<string>(); // set in the browser, so the page and the server agree at first
   useEffect(() => setToday(localDate(new Date())), []);
   const people = useRef<HTMLDetailsElement>(null);
@@ -80,14 +103,15 @@ export default function SearchCard({ value, onChange, onSubmit, busy, error, tab
       </div>
 
       <div className="fields">
-        <label className="box"><Icon path={PIN} />
-          <span>{placeLabel("From", value.from)}<input required list="places" placeholder="Any city or town" value={value.from} onChange={(e) => set({ from: e.target.value })} /></span>
-        </label>
+        <div className="box from"><Icon path={PIN} />
+          <label>{placeLabel("From", value.from)}<input required list="places" placeholder="City or full address" value={placeName(value.from)} onChange={(e) => set({ from: e.target.value })} /></label>
+          <button type="button" className="mine" title="Use my location" aria-label="Use my location as the start" disabled={finding} onClick={useMyLocation}><Icon path="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3" size={19} /></button>
+        </div>
         <button type="button" className="swap" aria-label="Swap from and to" onClick={() => set({ from: value.to, to: value.from })}>
           <Icon path="M5 9h13l-4-4 M19 15H6l4 4" />
         </button>
         <label className="box"><Icon path={PIN} />
-          <span>{placeLabel("To", value.to)}<input ref={toRef} required list="places" placeholder="Any place in India" value={value.to} onChange={(e) => set({ to: e.target.value })} /></span>
+          <span>{placeLabel("To", value.to)}<input ref={toRef} required list="places" placeholder="Any place in India" value={placeName(value.to)} onChange={(e) => set({ to: e.target.value })} /></span>
         </label>
         <div className="box dates"><Icon path="M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z M4 10h16 M8 3v4 M16 3v4" />
           <span>Travel dates · {value.days || 1} {value.days === 1 ? "day" : "days"}
@@ -136,6 +160,8 @@ export default function SearchCard({ value, onChange, onSubmit, busy, error, tab
           {self && number(`Price (₹ per ${unit})`, "fuelPrice", { min: 1, max: 300, step: "any" })}
         </div>
 
+      {finding && <div className="note ok" role="status">Finding your location… Choose “Allow” if your browser asks.</div>}
+      {lost && <div className="note bad" role="alert">{lost}</div>}
       {error && <div className="note bad" role="alert">{error}</div>}
       <ul className="promises">
         {PROMISES.map((p) => <li key={p}><i><Icon path={FIELD_ICONS.check} size={11} /></i>{p}</li>)}

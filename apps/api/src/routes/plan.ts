@@ -1,4 +1,5 @@
 import { DESTINATIONS, findDestination, SEASON_NOTE, ZONE_MONTHS } from "@vahro/core/data/destinations";
+import { spotOf } from "@vahro/core/data/myPlace";
 import { rulesFor } from "@vahro/core/data/rules";
 import { STATES } from "@vahro/core/data/states";
 import { addDays, buildPlans } from "@vahro/core/engine/plan";
@@ -13,6 +14,8 @@ import { forecast } from "../providers/weather";
 import { parseInput } from "@vahro/core/validate";
 
 const locate = async (q: string): Promise<Point | null> => {
+  const spot = spotOf(q);
+  if (spot) return spot;
   const known = findDestination(q);
   return known ? { name: known.name, lat: known.lat, lng: known.lng, state: known.state } : geocode(q);
 };
@@ -32,7 +35,7 @@ export async function planTrip(req: Request) {
     if (!from) return fail(`Could not find "${input.from}" in India.`);
     if (!to) return fail(`Could not find "${input.to}" in India.`);
 
-    const route = await roadRoute(from, to);
+    const route = await roadRoute(from, to, !spotOf(input.from) && !spotOf(input.to));
     const island = [from.state, to.state].some((s) => s === "Lakshadweep" || s?.startsWith("Andaman"));
     if (!route || (island && from.state !== to.state)) {
       return fail(`There is no road route from ${from.name} to ${to.name}. Island trips need a flight or ferry: book that leg first, then plan your trip from the arrival town.`);

@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { app } from "../src/app";
+import { sightKind } from "../src/providers/overpass";
 import { ownPlaces } from "../src/providers/ownPlaces";
 import { roadRoute } from "../src/providers/route";
 
@@ -35,6 +36,24 @@ it("lists stations, stands, stops, airports and boats, and the nearest ones when
   expect(manali.some((p) => p.kind.startsWith("bus") && /private|taxi stand|jeep/i.test(p.name))).toBe(false);
   expect(manali.some((p) => p.kind === "airport" && p.where === "destination" && p.detail.includes("KUU"))).toBe(true);
 }, 20_000);
+it("lists sights on the way, in and near neither town, with their place along the road", async () => {
+  vi.stubEnv("OPENCHARGEMAP_API_KEY", "");
+  vi.stubGlobal("fetch", async () => { throw new Error("offline"); });
+  const coords = [[12.97, 77.59], [12.3, 76.65], [11.41, 76.7]]; // Bengaluru, Mysuru, Ooty
+  const { pois } = await (await app.request("/api/places", { method: "POST", body: JSON.stringify({ coords, stops: [], part: "route" }) })).json();
+  const way = pois.filter((p: { kind: string }) => p.kind === "sight") as { name: string; lat: number; atKm: number; offKm: number }[];
+  expect(way.some((p) => /mysore palace|mysuru palace|amba vilas/i.test(p.name))).toBe(true);
+  expect(way.every((p) => p.offKm <= 10 && p.atKm > 10 && p.lat < 12.95 && p.lat > 11.5)).toBe(true);
+  expect(new Set(way.map((p) => p.name)).size).toBeGreaterThan(30);
+  const middle = (kind: string) => pois.filter((p: { kind: string; lat: number }) => p.kind === kind && p.lat < 12.85 && p.lat > 12.4).length;
+  expect(middle("hospital")).toBeGreaterThan(3); // the live map must not say the next one is at the destination
+  expect(middle("food")).toBeGreaterThan(3);
+}, 20_000);
+it("leaves out companies and housing marked as attractions, unless they are well known", () => {
+  const a = (name: string, more = {}) => sightKind({ tourism: "attraction", name, ...more });
+  expect([a("Evrest composites p ltd"), a("Kayam S.T. Colony"), a("17 | 36")]).toEqual([null, null, null]);
+  expect([a("Pine Forest"), a("Modern School", { wikidata: "Q1" }), a("हवा महल")]).toEqual(["attraction", "attraction", "attraction"]);
+});
 it("uses the second route server when the first fails", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   const lng = 77 + Math.random(), hosts: string[] = [];

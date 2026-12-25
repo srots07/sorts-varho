@@ -1,10 +1,11 @@
 import type { Poi, PoiKind } from "@vahro/core/api";
+import { DESTINATIONS } from "@vahro/core/data/destinations";
 import { plugOf } from "@vahro/core/data/ev";
 import { sampleLine, haversineKm } from "@vahro/core/engine/geo";
 import type { LatLng } from "@vahro/core/engine/types";
 import { chargers, isCopy } from "../providers/chargers";
 import { hasOwnPlaces, nearest, ownPlaces } from "../providers/ownPlaces";
-import { overpass, type OsmElement } from "../providers/overpass";
+import { fame, overpass, sightKind, type OsmElement } from "../providers/overpass";
 import { photon, type Search } from "../providers/photon";
 
 
@@ -13,6 +14,8 @@ const isPoint = (p: unknown): p is LatLng =>
 
 /** Private operators, taxi ranks and parking places are often on the map as bus stands. */
 const NOT_PUBLIC_BUS = /private|travels\b|tuk ?tuk|rickshaw|\bjeeps?\b|parking|^(?!.*\bbus).*\btaxi/i;
+/** Clinics that cannot help after a road accident. */
+const NOT_EMERGENCY = /\b(eyes?|nethralaya|netralaya|dental|dentist|teeth|skin|hair|veterinary|vet|animal|pets?|ayur\w*|homo?eo\w*|unani|siddha|fertility|ivf|physio\w*|diagnostics?|labs?)\b/i;
 const isMetro = (t: Record<string, string>) => /subway|light_rail|monorail/.test(t.station ?? "");
 
 function kindOf(t: Record<string, string>): PoiKind | null {
@@ -48,8 +51,33 @@ function toPoi(e: OsmElement, where: Poi["where"]): Poi | null {
     t.brand ?? t.operator, fuels.join("/"), sockets.join(", "), t.cuisine?.replace(/[_;]/g, " "),
     t.stars ? `${t.stars} star` : "", t.opening_hours, t.phone ?? t["contact:phone"],
   ].filter(Boolean).join(" · ");
-  const fallback = { fuel: "Fuel station", ev: "EV charger", food: "Eatery", toilet: "Public toilet", hotel: "Stay", hospital: "Hospital", police: "Police station", train: "Railway station", bus: "Bus stand", busstop: "Bus stop", airport: "Airport", ferry: "Ferry or boat point" }[kind];
+  const fallback = { fuel: "Fuel station", ev: "EV charger", food: "Eatery", toilet: "Public toilet", hotel: "Stay", hospital: "Hospital", police: "Police station", train: "Railway station", bus: "Bus stand", busstop: "Bus stop", airport: "Airport", ferry: "Ferry or boat point", sight: "Sight" }[kind];
   return { id: `${e.type}${e.id}`, kind, name: t["name:en"] ?? t.name ?? t.brand ?? fallback, lat, lng, detail, where, ...(kind === "ev" && { plugs }) };
+}
+
+const SIGHT_KM = 10, TOWN_KM = 20;
+const sightPoi = (e: OsmElement, where: Poi["where"]): Poi => ({
+  id: `sight${e.type}${e.id}`, kind: "sight", name: e.tags!["name:en"] ?? e.tags!.name, lat: e.lat!, lng: e.lon!, where,
+  detail: `${sightKind(e.tags!)}${fame(e) ? " · well known" : ""}`,
+});
+const isSight = (t: Record<string, string>) => !!sightKind(t);
+const sameSight = (a: Poi, b: Poi) => { const km = haversineKm([a.lat, a.lng], [b.lat, b.lng]); return km < 0.1 || (km < 2 && a.name.toLowerCase() === b.name.toLowerCase()); };
+const once = (list: Poi[]) => list.filter((p, i) => !list.slice(0, i).some((q) => sameSight(p, q)));
+
+/** Sights within 10 km of the road, without those of the two towns. The well-known ones are kept when there are too many. */
+function sightsOnTheWay(line: LatLng[], routeKm: number): Poi[] {
+  const ends = [line[0], line[line.length - 1]];
+  const ours: Poi[] = DESTINATIONS.flatMap((d) => (d.places ?? []).map((p) => ({
+    id: `sight-${d.name}-${p.name}`, kind: "sight" as const, name: p.name, lat: p.lat, lng: p.lng, where: "route" as const, detail: `${p.kind} · well known`,
+  })));
+  const found = ownPlaces(line, SIGHT_KM, isSight).sort((a, b) => fame(b) - fame(a)).map((e) => sightPoi(e, "route"));
+  const placed = [...ours, ...found].flatMap((p) => {
+    if (ends.some((q) => haversineKm(q, [p.lat, p.lng]) <= TOWN_KM)) return [];
+    let at = 0, offKm = Infinity;
+    line.forEach((q, i) => { const km = haversineKm(q, [p.lat, p.lng]); if (km < offKm) { offKm = km; at = i; } });
+    return offKm <= SIGHT_KM ? [{ ...p, atKm: (at / (line.length - 1)) * routeKm, offKm }] : [];
+  });
+  return once(placed).slice(0, 200);
 }
 
 const STOP_KM = { train: 15, bus: 15, busstop: 3, ferry: 15 } as const;
@@ -137,17 +165,28 @@ export async function findPlaces(req: Request) {
     if (!part || part === "destination") {
       for (const [kind, km] of [["hotel", 6], ["food", 4], ["hospital", 12], ["police", 12], ["fuel", 12], ["ev", 12]] as const) add(ownPlaces([dest], km, of(kind)).slice(0, 150), 150, "destination");
       for (const p of stopsNear(dest, "destination")) pois.set(p.id, p);
+      for (const p of once(ownPlaces([dest], TOWN_KM, isSight).sort((a, b) => fame(b) - fame(a)).map((e) => sightPoi(e, "destination"))).slice(0, 100)) pois.set(p.id, p);
     }
     if (!part || part === "route") {
       for (const p of foodStops) for (const kind of ["food", "toilet"] as const) add(ownPlaces([p], 4, of(kind)).slice(0, 40), 40, "route");
-      const order = new Map(line.map((p, i) => [p, i]));
-      const along = ownPlaces(line, 2.5, of("fuel", "ev")).map((e) => {
-        let best = 0, km = Infinity;
-        for (const [p, i] of order) { const d = Math.abs(p[0] - e.lat!) + Math.abs(p[1] - e.lon!); if (d < km) { km = d; best = i; } }
+      const spots = (km: number, ...kinds: PoiKind[]) => ownPlaces(line, km, of(...kinds)).map((e) => {
+        let best = 0, far = Infinity;
+        line.forEach((q, i) => { const d = Math.abs(q[0] - e.lat!) + Math.abs(q[1] - e.lon!); if (d < far) { far = d; best = i; } });
         return { e, best };
-      }).sort((a, b) => a.best - b.best).map((x) => x.e);
+      });
+      const along = spots(2.5, "fuel", "ev").sort((a, b) => a.best - b.best).map((x) => x.e);
+      // One hospital, eatery and toilet for about every 5 km, the one closest to the road, so the live map always knows the next one.
+      for (const kind of ["hospital", "food", "toilet"] as const) {
+        const taken = new Set<number>();
+        add(spots(3, kind).flatMap(({ e, best }) => {
+          if (kind === "hospital" && NOT_EMERGENCY.test(e.tags!["name:en"] ?? e.tags!.name ?? "")) return [];
+          const part = Math.floor(((best / line.length) * routeKm) / 5);
+          return taken.has(part) ? [] : (taken.add(part), [e]);
+        }), 400, "route");
+      }
       add(along, 1500, "route");
       for (const p of stopsNear(coords[0], "start")) pois.set(p.id, p);
+      for (const p of sightsOnTheWay(line, routeKm)) pois.set(p.id, p);
       const stops = onePerStop(ownPlaces(line, 2.5, of("train", "bus", "ferry")).flatMap((e) => toPoi(e, "route") ?? [])
         .filter((p) => haversineKm(dest, [p.lat, p.lng]) > 15 && !pois.has(p.id)));
       const step = Math.max(1, stops.length / 300);
