@@ -1,6 +1,6 @@
 import { isSelfDrive } from "./drive";
 import { VEHICLE } from "../data/vehicles";
-import type { CostLine, Tier, TripInput } from "./types";
+import type { CostId, CostLine, Tier, TripInput } from "./types";
 
 /** Planning assumptions, not quotes. Edit here (or later from the admin page). */
 export const RATES = {
@@ -14,6 +14,9 @@ export const RATES = {
   rentalPerDay: { budget: 2200, balanced: 3000, premium: 4500 },
   farePerKm: { govt_bus: 1.4, private_bus: 2.2, train: 1.2 },
 };
+
+/** Share of the other costs kept for surprises. */
+export const RESERVE = 0.1;
 
 const many = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
@@ -30,29 +33,32 @@ export function estimateCost(args: {
   const { adults, children, total } = travellers(input);
   const rooms = Math.max(1, Math.ceil((adults + children / 2) / 2));
   const lines: CostLine[] = [];
-  const add = (label: string, amount: number, note?: string) => {
-    if (amount > 0) lines.push({ label, amount: Math.round(amount), note });
+  const add = (id: CostId, label: string, amount: number, note?: string) => {
+    if (amount > 0) lines.push({ id, label, amount: Math.round(amount), note });
+  };
+  const addRate = (id: CostId, label: string, each: number, times: number, unit: string, note?: string) => {
+    if (each * times > 0) lines.push({ id, label, amount: Math.round(each * times), note, rate: { each, times, unit } });
   };
 
   if (isSelfDrive(input.mode)) {
     const vehicles = input.mode === "bike" ? Math.ceil(total / 2) : Math.ceil(total / 7) || 1;
     const km = oneWayKm * 2 + localKm;
     const { unit } = VEHICLE[input.fuel];
-    add(input.mode === "ev" ? "Charging" : "Fuel", (km / input.mileage) * input.fuelPrice * vehicles,
+    add("travel", input.mode === "ev" ? "Charging" : "Fuel", (km / input.mileage) * input.fuelPrice * vehicles,
       `${Math.round(km)} km at ${input.mileage} km per ${unit}, ₹${input.fuelPrice} a ${unit}${vehicles > 1 ? `, ${vehicles} vehicles` : ""}`);
-    if (input.mode !== "bike") add("Tolls (estimate)", oneWayKm * 2 * RATES.tollPerKm * vehicles);
-    add("Parking", RATES.parkingPerDay * days * vehicles * (input.mode === "bike" ? 0.3 : 1));
-    if (input.mode === "rental") add("Vehicle rent", RATES.rentalPerDay[tier] * days * vehicles);
+    if (input.mode !== "bike") add("toll", "Tolls (estimate)", oneWayKm * 2 * RATES.tollPerKm * vehicles);
+    add("parking", "Parking", RATES.parkingPerDay * days * vehicles * (input.mode === "bike" ? 0.3 : 1));
+    if (input.mode === "rental") addRate("rent", "Vehicle rent", RATES.rentalPerDay[tier], days * vehicles, "a day for each vehicle");
   } else {
     const rate = RATES.farePerKm[input.mode as keyof typeof RATES.farePerKm];
-    add("Return tickets (estimate)", oneWayKm * 2 * rate * (adults + children * 0.5), "Check the real fare on the booking site");
-    add("Local taxi and bus", RATES.localTravelDay[tier] * days);
+    add("travel", "Return tickets (estimate)", oneWayKm * 2 * rate * (adults + children * 0.5), "Check the real fare on the booking site");
+    addRate("local", "Local taxi and bus", RATES.localTravelDay[tier], days, "a day");
   }
-  add("Hotel", RATES.room[tier] * rooms * nights, `${many(rooms, "room")} × ${many(nights, "night")} at ₹${RATES.room[tier].toLocaleString("en-IN")}`);
-  add("Food", RATES.foodPerAdultDay[tier] * (adults + children * 0.6) * days);
-  add("Entry tickets (approx.)", sightFees * (adults + children * 0.5));
-  add("Activities", RATES.activityPerPerson[tier] * total);
+  addRate("stay", "Hotel", RATES.room[tier], rooms * nights, "a room a night", `${many(rooms, "room")} × ${many(nights, "night")} at ₹${RATES.room[tier].toLocaleString("en-IN")}`);
+  addRate("food", "Food", RATES.foodPerAdultDay[tier], (adults + children * 0.6) * days, "an adult a day");
+  add("entry", "Entry tickets (approx.)", sightFees * (adults + children * 0.5));
+  addRate("fun", "Activities", RATES.activityPerPerson[tier], total, "for each traveller");
   const sum = lines.reduce((s, l) => s + l.amount, 0);
-  add("Emergency reserve (10%)", sum * 0.1);
+  add("reserve", "Emergency reserve (10%)", sum * RESERVE);
   return lines;
 }

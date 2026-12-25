@@ -7,6 +7,7 @@ import { directions, whereAmI } from "./routes/directions";
 import { findMore } from "./routes/more";
 import { findPlaces } from "./routes/places";
 import { planTrip } from "./routes/plan";
+import { findRoutes } from "./routes/routes";
 import { deleteTrip, listTrips, saveTrip } from "./routes/trips";
 
 export const app = new Hono();
@@ -29,6 +30,7 @@ app.notFound((c) => c.json({ error: "Not found." }, 404));
 
 app.get("/health", (c) => c.json({ ok: true }));
 app.post("/api/plan", limit(15), (c) => planTrip(c.req.raw));
+app.post("/api/routes", limit(15), (c) => findRoutes(c.req.raw));
 app.post("/api/places", limit(30), (c) => findPlaces(c.req.raw));
 app.post("/api/directions", limit(30), (c) => directions(c.req.raw));
 app.post("/api/where", limit(10), (c) => whereAmI(c.req.raw));

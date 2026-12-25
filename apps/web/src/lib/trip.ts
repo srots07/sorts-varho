@@ -1,4 +1,5 @@
 import { VEHICLE } from "@vahro/core/data/vehicles";
+import { viaOf } from "@vahro/core/engine/routes";
 import { isDate } from "@vahro/core/validate";
 import { DEFAULTS, MODE_NAMES, nextWeek } from "@vahro/core/data/tripForm";
 import type { Tab } from "@vahro/core/data/tripView";
@@ -8,7 +9,7 @@ const NUMBERS = ["days", "men", "women", "children", "seniors", "mileage", "tank
 
 /** The trip page keeps the whole trip in its address, so any trip can be shared or bookmarked. */
 export const tripUrl = (input: TripInput, tab?: Tab, find?: string) =>
-  `/trip?${new URLSearchParams({ ...Object.fromEntries(Object.entries(input).map(([k, v]) => [k, String(v)])), ...(tab && { tab }), ...(find && { find }) })}`;
+  `/trip?${new URLSearchParams({ ...Object.fromEntries(Object.entries(input).filter(([, v]) => v !== undefined).map(([k, v]) => [k, String(v)])), ...(tab && { tab }), ...(find && { find }) })}`;
 
 export function tripFromQuery(query: string): TripInput | null {
   const q = new URLSearchParams(query);
@@ -21,5 +22,7 @@ export function tripFromQuery(query: string): TripInput | null {
   if (!isDate(trip.startDate)) trip.startDate = nextWeek();
   if (!(trip.mode in MODE_NAMES)) trip.mode = DEFAULTS.mode;
   if (!(trip.fuel in VEHICLE)) trip.fuel = DEFAULTS.fuel;
+  const via = q.get("via");
+  if (via && viaOf(via)) trip.via = via;
   return trip;
 }

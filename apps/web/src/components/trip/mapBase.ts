@@ -25,6 +25,23 @@ export function toBounds(ml: typeof MapLibre, coords: [number, number][]) {
   return b;
 }
 
+const shape = (lines: [number, number][][]) => ({
+  type: "FeatureCollection" as const,
+  features: lines.map((l) => ({ type: "Feature" as const, properties: {}, geometry: { type: "LineString" as const, coordinates: l.map(([lat, lng]) => [lng, lat]) } })),
+});
+export function setLines(map: MapLibre.Map, id: "route" | "others", lines: [number, number][][]) {
+  (map.getSource(id) as MapLibre.GeoJSONSource | undefined)?.setData(shape(lines));
+}
+
+/** Roads the traveller could take instead, under the blue one. */
+export function addOthers(map: MapLibre.Map, lines: [number, number][][]) {
+  if (map.getSource("others")) return;
+  map.addSource("others", { type: "geojson", data: shape(lines) });
+  const layout = { "line-join": "round", "line-cap": "round" } as const;
+  map.addLayer({ id: "others-outline", type: "line", source: "others", layout, paint: { "line-color": "#ffffff", "line-width": 8, "line-opacity": 0.9 } });
+  map.addLayer({ id: "others-line", type: "line", source: "others", layout, paint: { "line-color": "#7d8da3", "line-width": 4.5 } });
+}
+
 export function addRoute(map: MapLibre.Map, coords: [number, number][]) {
   if (map.getSource("route")) return;
   map.addSource("route", {

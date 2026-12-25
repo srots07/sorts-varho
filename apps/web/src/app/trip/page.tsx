@@ -6,6 +6,7 @@ import home from "@/components/home/home.module.css";
 import { navItems } from "@/components/home/nav";
 import SearchCard from "@/components/home/SearchCard";
 import { Footer } from "@/components/SiteShell";
+import Budget from "@/components/trip/Budget";
 import Itinerary, { type LeftTab } from "@/components/trip/Itinerary";
 import LiveTrip from "@/components/trip/LiveTrip";
 import PlanMap from "@/components/trip/PlanMap";
@@ -19,7 +20,10 @@ import { tripFromQuery, tripUrl } from "@/lib/trip";
 import { DEFAULTS, nextWeek } from "@vahro/core/data/tripForm";
 import { placeName } from "@vahro/core/data/myPlace";
 import type { Tab } from "@vahro/core/data/tripView";
+import { useBudget } from "@/lib/useBudget";
+import { useRoutes } from "@/lib/useRoutes";
 import { useTrips } from "@/lib/useTrips";
+import { limitOf, withEdits } from "@vahro/core/engine/myBudget";
 import { loadPlaces } from "@vahro/core/engine/places";
 import type { Poi, PoiState, TripData } from "@vahro/core/api";
 import type { Tier, TripInput } from "@vahro/core/engine/types";
@@ -30,7 +34,12 @@ function Trip() {
   const trip = useMemo(() => tripFromQuery(query), [query]);
   const { user, save, notice } = useTrips();
   const [form, setForm] = useState<TripInput>(DEFAULTS);
-  const [data, setData] = useState<TripData | null>(null);
+  const [planned, setData] = useState<TripData | null>(null);
+  const budget = useBudget(planned?.input);
+  const routes = useRoutes(planned);
+  const planOf = useRef(""); // the trip on the page, whatever road it takes
+  // Every part of the page shows the costs with the traveller's own changes in them.
+  const data = useMemo(() => planned && { ...planned, plans: planned.plans.map((p) => withEdits(p, planned.input, budget.mine)) }, [planned, budget.mine]);
   const [poi, setPoi] = useState<PoiState>({ loading: false, pois: [], failed: 0 });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -67,7 +76,10 @@ function Trip() {
   // The address holds the trip: whenever it changes, plan that trip.
   useEffect(() => {
     const id = ++request.current;
-    setData(null);
+    // Only another road was chosen: keep the page where it is until the new plan is ready.
+    const same = JSON.stringify({ ...trip, via: undefined });
+    if (planOf.current !== same) setData(null);
+    planOf.current = "";
     setLive(false);
     setError("");
     setEditing(!trip);
@@ -81,6 +93,7 @@ function Trip() {
         if (id !== request.current) return;
         if (!res.ok) { setError(body.error); setEditing(true); return; }
         setData(body);
+        planOf.current = same;
         loadPois(body, id);
       } catch {
         if (id === request.current) { setError("Could not reach the server. Check your connection and try again."); setEditing(true); }
@@ -94,8 +107,8 @@ function Trip() {
   useEffect(() => {
     const q = new URLSearchParams(location.search);
     const tab = q.get("tab") as Tab | null;
-    if (data && tab) show(tab, q.get("find") ?? "");
-  }, [data, show]);
+    if (planned && tab) show(tab, q.get("find") ?? "");
+  }, [planned, show]);
 
   const edit = () => {
     setEditing(true);
@@ -103,7 +116,9 @@ function Trip() {
     setTimeout(() => { toRef.current?.focus({ preventScroll: true }); toRef.current?.select(); }, 50);
   };
   const submit = (tab = formTab, only = "") => {
-    const url = tripUrl(form, tab, only);
+    // A chosen road belongs to its two towns.
+    const { via, ...rest } = form;
+    const url = tripUrl(trip && trip.from === form.from && trip.to === form.to ? form : rest, tab, only);
     // The same trip again would not change the address, so just close the form (or try again after an error).
     if (url.split("?")[1] !== query) router.push(url);
     else if (data) setEditing(false);
@@ -133,8 +148,10 @@ function Trip() {
         {data && plan && (
           <>
             <div className={styles.board}>
-              <Itinerary data={data} poi={poi} plan={plan} onTier={setTier} tab={left} onTab={setLeft} notice={notice} onSave={() => save(data.input)} onEdit={edit} onLive={() => setLive(true)} />
-              <div id="map" className={styles.center}><PlanMap data={data} poi={poi} onRetry={() => loadPois(data, request.current, poi.pois)} /></div>
+              <Itinerary data={data} poi={poi} plan={plan} onTier={setTier} tab={left} onTab={setLeft} notice={notice}
+                budget={<Budget data={data} plan={plan} limit={limitOf(data.input, budget.mine)} budget={budget} onTier={setTier} onMode={(mode) => router.push(tripUrl({ ...data.input, mode }, "Budget"))} />}
+                onSave={() => save(data.input)} onEdit={edit} onLive={() => setLive(true)} />
+              <div id="map" className={styles.center}><PlanMap data={planned ?? data} poi={poi} routes={routes} busy={busy} onUse={(via) => { const { via: _, ...rest } = data.input; router.push(tripUrl(via ? { ...rest, via } : rest), { scroll: false }); }} onRetry={() => loadPois(data, request.current, poi.pois)} /></div>
               <Side data={data} plan={plan} onBudget={() => show("Budget")} onSafety={() => show("Safety")} />
               <BottomCards data={data} poi={poi} onOpen={show} />
             </div>

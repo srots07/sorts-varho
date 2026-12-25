@@ -42,6 +42,24 @@ export interface PoiState { loading: boolean; pois: Poi[]; failed: number; limit
 /** The road between two points with every turn, for the live map. */
 export interface Directions { distanceKm: number; coords: LatLng[]; turns: Turn[] }
 
+/** One of the roads a traveller can choose. `via` is what to put in the trip to use it; empty for the usual road. */
+export interface RouteChoice {
+  via: string;
+  /** a town that only this road passes; may be empty */
+  name: string;
+  middle: LatLng;
+  coords: LatLng[];
+  roads: string[];
+  distanceKm: number;
+  /** one way, with Indian traffic and hill roads allowed for, without stops */
+  minutes: number;
+  /** estimate for fuel or charging and tolls, both ways */
+  cost: number;
+  fastest: boolean;
+  shortest: boolean;
+  rules: string[];
+}
+
 /** Places from another service, shown apart from ours with its name. */
 export interface MorePlace { id: string; name: string; detail: string; url: string }
 export interface PlaceGroup { source: string; places: MorePlace[] }

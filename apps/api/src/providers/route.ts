@@ -1,24 +1,31 @@
 import { windingShare } from "@vahro/core/engine/geo";
-import { type Step, turnsOf } from "@vahro/core/engine/turns";
+import { mainRoads, type Step, turnsOf } from "@vahro/core/engine/turns";
 import type { LatLng, Point, Route } from "@vahro/core/engine/types";
 import { readCache, writeCache } from "./diskCache";
 import { getJson, HOUR, HttpError } from "./http";
 
-interface Reply { code: string; routes?: { distance: number; duration: number; geometry: { coordinates: [number, number][] }; legs?: { steps?: Step[] }[] }[] }
+interface Answer { distance: number; duration: number; geometry: { coordinates: [number, number][] }; legs?: { steps?: Step[] }[] }
+interface Reply { code: string; routes?: Answer[] }
 /** The same program and map at two free addresses. They are run by the same volunteers, so both can be down together. */
 const SERVERS = ["https://router.project-osrm.org/route/v1/driving/", "https://routing.openstreetmap.de/routed-car/route/v1/driving/"];
 const FRESH = 30 * 24 * HOUR, KEEP = 365 * 24 * HOUR;
 
-/** Returns null when no road connects the two points. `keep` is false when a point is where a visitor is now: that is never saved. */
-export async function roadRoute(a: Point, b: Point, keep = true): Promise<Route | null> {
-  const query = `${a.lng.toFixed(4)},${a.lat.toFixed(4)};${b.lng.toFixed(4)},${b.lat.toFixed(4)}?overview=full&geometries=geojson&steps=true`;
+/**
+ * Returns null when no road connects the two points. `keep` is false when a point is where a visitor is now: that is never saved.
+ * `via` is a point the road must pass; `heading` is the direction of travel there, so that the right side of a divided road is used.
+ */
+export async function roadRoute(a: Point, b: Point, keep = true, via?: LatLng | null, heading?: number): Promise<Route | null> {
+  const ends = [`${a.lng.toFixed(4)},${a.lat.toFixed(4)}`, `${b.lng.toFixed(4)},${b.lat.toFixed(4)}`];
+  const query = `${(via ? [ends[0], `${via[1].toFixed(5)},${via[0].toFixed(5)}`, ends[1]] : ends).join(";")}?overview=full&geometries=geojson&steps=true`
+    + (via ? `&waypoints=0;2${heading === undefined ? "" : `&bearings=;${Math.round(heading) % 360},60;`}` : "");
   const id = `route ${query}`;
   const saved = await readCache<Route>(id, FRESH);
   if (saved) return saved;
   let last: unknown;
   for (const server of SERVERS) {
     try {
-      const route = toRoute(await getJson<Reply>(server + query, undefined, 0, 15_000));
+      const answer = (await getJson<Reply>(server + query, undefined, 0, 15_000)).routes?.[0];
+      const route = answer ? toRoute(answer) : null;
       if (route && keep) await writeCache(id, route);
       return route;
     } catch (e) {
@@ -33,11 +40,23 @@ export async function roadRoute(a: Point, b: Point, keep = true): Promise<Route 
   throw last;
 }
 
-function toRoute(data: Reply): Route | null {
-  const r = data.routes?.[0];
-  if (!r) return null;
+/** The usual road first, then any others the server itself suggests. Not saved here. */
+export async function roadsBetween(a: Point, b: Point): Promise<Route[]> {
+  const query = `${a.lng.toFixed(4)},${a.lat.toFixed(4)};${b.lng.toFixed(4)},${b.lat.toFixed(4)}?overview=full&geometries=geojson&steps=true&alternatives=3`;
+  let last: unknown;
+  for (const server of SERVERS) {
+    try { return ((await getJson<Reply>(server + query, undefined, 0, 15_000)).routes ?? []).map(toRoute); } catch (e) {
+      if (e instanceof HttpError && e.status === 400) return [];
+      last = e;
+    }
+  }
+  throw last;
+}
+
+function toRoute(r: Answer): Route {
   const all = r.geometry.coordinates.map(([lng, lat]): LatLng => [lat, lng]);
   const thin = (most: number) => { const step = Math.max(1, Math.ceil(all.length / most)); return all.filter((_, i) => i % step === 0 || i === all.length - 1); };
-  return { distanceKm: r.distance / 1000, durationMin: r.duration / 60, coords: thin(1500), fine: thin(8000), winding: windingShare(all), turns: turnsOf(r.legs?.[0]?.steps ?? []) };
+  const steps = r.legs?.flatMap((l) => l.steps ?? []) ?? [];
+  return { distanceKm: r.distance / 1000, durationMin: r.duration / 60, coords: thin(1500), fine: thin(8000), winding: windingShare(all), turns: turnsOf(steps), roads: mainRoads(steps) };
 }
 

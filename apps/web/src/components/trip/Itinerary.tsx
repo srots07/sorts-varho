@@ -13,11 +13,11 @@ function Nearest({ item, pois }: { item: Item; pois: Poi[] }) {
   return near && <a href={mapsLink(near.place.lat, near.place.lng)} target="_blank" rel="noreferrer">{near.place.name} ({near.km.toFixed(1)} km off)</a>;
 }
 
-export default function Itinerary({ data, poi, plan, onTier, tab, onTab, notice, onSave, onEdit, onLive }: {
+export default function Itinerary({ data, poi, plan, onTier, tab, onTab, budget, notice, onSave, onEdit, onLive }: {
   data: TripData; poi: PoiState; plan: Plan; onTier: (t: Tier) => void; tab: LeftTab; onTab: (t: LeftTab) => void;
-  notice: string; onSave: () => void; onEdit: () => void; onLive: () => void;
+  budget: React.ReactNode; notice: string; onSave: () => void; onEdit: () => void; onLive: () => void;
 }) {
-  const { men, women, children, seniors, budget } = data.input;
+  const { men, women, children, seniors } = data.input;
   const people = men + women + children + seniors;
   const season = data.season;
 
@@ -86,18 +86,7 @@ export default function Itinerary({ data, poi, plan, onTier, tab, onTab, notice,
           </details>
         ))}
 
-        {tab === "Budget" && (
-          <>
-            <table><tbody>
-              {plan.costs.map((c) => <tr key={c.label}><td>{c.label}{c.note && <div className="muted">{c.note}</div>}</td><td className="num">{rupees(c.amount)}</td></tr>)}
-              <tr><td><b>Total</b></td><td className="num">{rupees(plan.total)}</td></tr>
-              <tr><td>Per person</td><td className="num">{rupees(plan.perPerson)}</td></tr>
-              <tr><td>Per day</td><td className="num">{rupees(Math.round(plan.total / plan.days))}</td></tr>
-            </tbody></table>
-            {budget > 0 && <div className={`note ${plan.overBudgetBy ? "bad" : "ok"}`}>{plan.overBudgetBy ? `${rupees(plan.overBudgetBy)} over your ${rupees(budget)} budget. Choose the short plan, a budget room, fewer paid activities, or a government bus.` : `${rupees(budget - plan.total)} left from your ${rupees(budget)} budget.`}</div>}
-            <p className="muted">These are estimates from typical rates, not quotes. Hotel, toll and ticket prices change with date and season.</p>
-          </>
-        )}
+        {tab === "Budget" && budget}
 
         {tab === "Details" && (
           <>

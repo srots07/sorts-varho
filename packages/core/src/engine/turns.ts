@@ -35,6 +35,20 @@ function wording({ type, modifier = "straight", exit }: Step["maneuver"], onto: 
   return `Turn ${modifier}${onto}`;
 }
 
+/** The road numbers (or names) that make up most of the way, in the order they come. */
+export function mainRoads(steps: Step[], most = 4): string[] {
+  const km = new Map<string, number>();
+  let all = 0;
+  for (const s of steps) {
+    const ref = s.ref?.split(";").map((r) => r.trim()).find((r) => /^[A-Z]/.test(r)); // some roads carry only a bare number
+    const road = ref?.replace(/^([A-Z]+)\s*(\d)/, "$1 $2") || s.name;
+    all += s.distance;
+    if (road && !/^\d+$/.test(road)) km.set(road, (km.get(road) ?? 0) + s.distance);
+  }
+  const big = [...km].filter(([, d]) => d >= all * 0.08).sort((a, b) => b[1] - a[1]).slice(0, most).map(([r]) => r);
+  return [...km.keys()].filter((r) => big.includes(r));
+}
+
 export function turnsOf(steps: Step[]): Turn[] {
   let metres = 0;
   return steps.flatMap((s, i) => {

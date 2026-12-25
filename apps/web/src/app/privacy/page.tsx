@@ -10,7 +10,7 @@ export default function Privacy() {
       <section className="card">
         <p>This page says what SORTS VAHRO does with your information.</p>
         <h2>What you type</h2>
-        <p>To plan a trip we send your start, destination, dates and travel choices to our server. It does not keep a list of your trips. Trips you save without an account stay in your own browser; clear your browser data to remove them.</p>
+        <p>To plan a trip we send your start, destination, dates and travel choices to our server. It does not keep a list of your trips. Trips you save without an account stay in your own browser; clear your browser data to remove them. The costs you change and the spending you write down in the Budget part also stay in your browser only and are never sent to us.</p>
         <h2>If you sign in</h2>
         <p>Your email address or phone number and the trips you save are kept in our database at Supabase, so you can open them on another device. Other visitors cannot read them. You can delete a saved trip at any time.</p>
         <h2>Other services</h2>

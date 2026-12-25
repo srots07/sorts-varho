@@ -4,6 +4,7 @@ import type { Directions, PoiKind, PoiState, TripData } from "@vahro/core/api";
 import { ALERT_COLOURS, alertTitle, KINDS, mapsLink, time12 } from "@vahro/core/data/tripView";
 import { haversineKm } from "@vahro/core/engine/geo";
 import { locate, makeRoad, nextStops, progress, roadHeading, stopsOnRoad, travelled, type Spot } from "@vahro/core/engine/travel";
+import { viaOf } from "@vahro/core/engine/routes";
 import type { Turn } from "@vahro/core/engine/turns";
 import type { LatLng, Plan } from "@vahro/core/engine/types";
 import type * as MapLibre from "maplibre-gl";
@@ -24,6 +25,15 @@ const Arrow = ({ turn, size }: { turn: Turn; size: number }) => (
       : <path transform={`rotate(${turn.angle} 12 12)`} d="M12 20V5 M6 11l6-6 6 6" />}
   </svg>
 );
+
+/** The chosen road, for the directions; left out once the traveller has passed the point that sets it apart. */
+function through(data: TripData, back: boolean, at?: LatLng) {
+  const via = viaOf(data.input.via);
+  if (!via) return {};
+  const road = makeRoad(data.route.coords, data.route.distanceKm, back), spot = locate(road, via);
+  if (at && locate(road, at).km > spot.km - 1) return {};
+  return { via: data.input.via, heading: roadHeading(road, spot) };
+}
 
 /**
  * Full-screen road map that follows the traveller. The position stays in this browser, unless the traveller
@@ -72,7 +82,7 @@ export default function LiveTrip({ data, poi, plan, onClose }: { data: TripData;
     setTrouble("");
     (async () => {
       try {
-        const res = await post("/api/directions", { from: back ? b : a, to: back ? a : b });
+        const res = await post("/api/directions", { from: back ? b : a, to: back ? a : b, ...through(data, back) });
         const body = await res.json();
         if (old) return;
         if (res.ok) setWay(body); else setTrouble(body.error);
@@ -90,7 +100,7 @@ export default function LiveTrip({ data, poi, plan, onClose }: { data: TripData;
     setAsking(true);
     setTrouble("");
     try {
-      const res = await post("/api/directions", { from: fix.at, to: goal });
+      const res = await post("/api/directions", { from: fix.at, to: goal, ...through(data, back, fix.at) });
       const body = await res.json();
       if (id === asked.current) { if (res.ok) { setWay({ ...body, gapKm: haversineKm(fix.at, body.coords[0]) }); setMine(true); setFollow(true); } else setTrouble(body.error); }
     } catch { setTrouble("No connection, so there are no new directions yet."); }

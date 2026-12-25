@@ -1,10 +1,14 @@
 "use client";
 import { KINDS, mapPoints, mapsLink, type MapKind as Kind } from "@vahro/core/data/tripView";
 import type { PoiState, TripData } from "@vahro/core/api";
+import type { LatLng } from "@vahro/core/engine/types";
 import type * as MapLibre from "maplibre-gl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../login/marks";
-import { addRoute, loadMap, noBorders, STREETS, toBounds } from "./mapBase";
+import RoutePicker, { hours, routeName } from "./RoutePicker";
+import { addOthers, addRoute, loadMap, noBorders, setLines, STREETS, toBounds } from "./mapBase";
+import type { useRoutes } from "@/lib/useRoutes";
+import routeStyles from "./routes.module.css";
 import styles from "./trip.module.css";
 
 const TERRAIN_STYLE: MapLibre.StyleSpecification = {
@@ -35,13 +39,23 @@ const TERRAIN = process.env.NODE_ENV !== "production";
 const MIN_GAP = 30; // pixels between marker centres
 const SAME_KIND_GAP = 105; // on "All", so one kind cannot fill the whole route
 
-export default function PlanMap({ data, poi, onRetry }: { data: TripData; poi: PoiState; onRetry: () => void }) {
+export default function PlanMap({ data, poi, routes, busy, onUse, onRetry }: {
+  data: TripData; poi: PoiState; routes: ReturnType<typeof useRoutes>; busy: boolean; onUse: (via: string) => void; onRetry: () => void;
+}) {
   const wrap = useRef<HTMLDivElement>(null);
   const el = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<{ ml: typeof MapLibre; map: MapLibre.Map } | null>(null);
   const [show, setShow] = useState<Kind | "all">("all");
   const [base, setBase] = useState<keyof typeof STYLES>("Standard");
   const currentBase = useRef<keyof typeof STYLES>("Standard");
+
+  const final = data.input.via ?? "";
+  const [shown, setShown] = useState(final); // the road being looked at
+  useEffect(() => setShown(final), [data, final]);
+  const look = routes.list.find((r) => r.via === shown);
+  const line = look?.coords ?? data.route.coords;
+  const lines = useRef({ line, others: [] as LatLng[][] });
+  lines.current = { line, others: routes.list.filter((r) => r !== look && routes.list.length > 1).map((r) => r.coords) };
 
   const points = useMemo(() => mapPoints(data, poi.pois), [data, poi.pois]);
 
@@ -75,7 +89,7 @@ export default function PlanMap({ data, poi, onRetry }: { data: TripData; poi: P
       live = m;
       m.addControl(new ml.NavigationControl({ showCompass: false }), "top-left");
       m.addControl(new ml.ScaleControl({ unit: "metric" }), "bottom-left");
-      m.on("style.load", () => addRoute(m, line));
+      m.on("style.load", () => { addOthers(m, lines.current.others); addRoute(m, lines.current.line); });
 
       live.setStyle(STYLES[currentBase.current], { transformStyle: noBorders });
 
@@ -101,6 +115,32 @@ export default function PlanMap({ data, poi, onRetry }: { data: TripData; poi: P
     })();
     return () => { stop = true; resize.disconnect(); setMap(null); live?.remove(); };
   }, [data]);
+
+  // The other roads in grey, the one being looked at in blue, and a pressable time on each.
+  useEffect(() => {
+    if (!map || !routes.list.length) return;
+    const { line, others } = lines.current;
+    setLines(map.map, "route", [line]);
+    setLines(map.map, "others", others);
+    if (routes.list.length < 2) return;
+    const labels = routes.list.map((r) => {
+      const el = document.createElement("button");
+      el.type = "button";
+      el.className = routeStyles.time;
+      el.textContent = hours(r.minutes);
+      el.setAttribute("aria-label", `Show the route: ${routeName(r)}, ${hours(r.minutes)}`);
+      el.setAttribute("aria-pressed", String(r.via === shown));
+      el.style.zIndex = r.via === shown ? "3" : "2";
+      el.onclick = () => setShown(r.via);
+      return new map.ml.Marker({ element: el }).setLngLat([r.middle[1], r.middle[0]]).addTo(map.map);
+    });
+    return () => labels.forEach((l) => l.remove());
+  }, [map, routes.list, shown]);
+
+  // Once the roads are known, make room for all of them.
+  useEffect(() => {
+    if (map && routes.list.length > 1) map.map.fitBounds(toBounds(map.ml, routes.list.flatMap((r) => r.coords)), { padding: 46, duration: 500, linear: true });
+  }, [map, routes.list]);
 
   useEffect(() => {
     if (!map || currentBase.current === base) return;
@@ -177,6 +217,7 @@ export default function PlanMap({ data, poi, onRetry }: { data: TripData; poi: P
           </button>
         ))}
       </div>
+      <RoutePicker routes={routes} final={final} shown={shown} onShow={setShown} onUse={onUse} onRetry={routes.retry} busy={busy} />
       <div className={styles.mapBox}>
         <div ref={el} className={styles.map} role="application" aria-label={`Map of the route from ${data.from.name} to ${data.to.name}`} />
         <div className={styles.mapTools}>

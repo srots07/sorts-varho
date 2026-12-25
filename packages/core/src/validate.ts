@@ -1,3 +1,4 @@
+import { viaOf, viaText } from "./engine/routes";
 import type { TripInput } from "./engine/types";
 
 const MODES = ["car", "bike", "ev", "rental", "govt_bus", "private_bus", "train"] as const;
@@ -46,6 +47,8 @@ export function parseInput(body: unknown): TripInput {
     mileage: num("mileage", 2, 150), tank: num("tank", 3, 200),
     fuelPrice: num("fuelPrice", 1, 300), budget: num("budget", 0, 10_000_000),
   };
+  const via = viaOf(b.via);
+  if (via) input.via = viaText(via);
   if (input.men + input.women + input.seniors < 1) throw new Error("At least one adult must travel.");
   return input;
 }

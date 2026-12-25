@@ -27,6 +27,8 @@ export interface TripInput {
   fuelPrice: number;
   budget: number;
   startTime: string; // HH:MM
+  /** a point on the road the traveller chose, "lat,lng"; without it the usual road is used */
+  via?: string;
 }
 
 export interface Route {
@@ -38,6 +40,8 @@ export interface Route {
   /** nearly every point of the road, for the live map */
   fine?: LatLng[];
   turns?: Turn[];
+  /** the main road numbers or names, in the order they come */
+  roads?: string[];
 }
 
 export interface Place {
@@ -88,7 +92,15 @@ export interface Day {
   items: Item[];
 }
 
-export interface CostLine { label: string; amount: number; note?: string }
+export type CostId = "travel" | "toll" | "parking" | "rent" | "local" | "stay" | "food" | "entry" | "fun" | "other" | "reserve";
+export interface CostLine {
+  id: CostId;
+  label: string;
+  amount: number;
+  note?: string;
+  /** set when the amount is a price times a count, for example a room price times the nights */
+  rate?: { each: number; times: number; unit: string };
+}
 
 export interface Plan {
   tier: Tier;

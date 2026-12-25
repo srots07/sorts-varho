@@ -1,6 +1,7 @@
 /** Directions for the live map, and the name of the place where the visitor is. Neither is ever written to disk. */
 import type { Directions } from "@vahro/core/api";
 import { placeWithSpot } from "@vahro/core/data/myPlace";
+import { viaOf } from "@vahro/core/engine/routes";
 import type { LatLng } from "@vahro/core/engine/types";
 import { nameOf } from "../providers/geocode";
 import { roadRoute } from "../providers/route";
@@ -11,11 +12,12 @@ const nearIndia = ([lat, lng]: LatLng) => lat > 6 && lat < 37.5 && lng > 68 && l
 const fail = (error: string, status = 400) => Response.json({ error }, { status });
 
 export async function directions(req: Request) {
-  const { from, to } = (await req.json().catch(() => null)) ?? {};
+  const { from, to, via, heading } = (await req.json().catch(() => null)) ?? {};
   if (!isPoint(from) || !isPoint(to)) return fail("Position missing");
   if (!nearIndia(from) || !nearIndia(to)) return fail("Directions work only inside India.");
   try {
-    const r = await roadRoute({ name: "", lat: from[0], lng: from[1] }, { name: "", lat: to[0], lng: to[1] }, false);
+    const r = await roadRoute({ name: "", lat: from[0], lng: from[1] }, { name: "", lat: to[0], lng: to[1] }, false, viaOf(via),
+      typeof heading === "number" && heading >= 0 && heading <= 360 ? heading : undefined);
     if (!r) return fail("There is no road from here.");
     return Response.json({ distanceKm: r.distanceKm, coords: r.fine ?? r.coords, turns: r.turns ?? [] } satisfies Directions);
   } catch {
