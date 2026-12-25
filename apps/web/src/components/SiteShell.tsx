@@ -7,7 +7,7 @@ import { Skyline } from "./login/marks";
 export const Footer = () => (
   <footer>
     <Skyline className="skyline" />
-    <p>Map data © OpenStreetMap contributors (ODbL) · Routing: OSRM · Weather: Open-Meteo · Estimates only; confirm rules and prices before you travel.</p>
+    <p>Map data © OpenStreetMap contributors (ODbL) · Towns: GeoNames (CC BY 4.0) · Routing: OSRM · Weather: Open-Meteo · Estimates only; confirm rules and prices before you travel.</p>
     <p><Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms of use</Link></p>
     <details>
       <summary>Photo credits</summary>

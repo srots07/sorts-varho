@@ -5,7 +5,7 @@ export const COPY = {
   signInTitle: "Welcome Back",
   signInText: "Login to plan, save and manage your trips across India.",
   signUpTitle: "Create Account",
-  signUpText: "Join free to save your trips and open them on any device.",
+  signUpText: "Free. Your trip plan opens right after this.",
   otpTitle: "Login with OTP",
   otpText: "We will text a one-time code to your mobile number.",
 };
@@ -30,6 +30,7 @@ export const FIELD_ICONS = {
   lock: "M6 11h12v9H6z M9 11V8a3 3 0 0 1 6 0v3",
   eye: "M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
   eyeOff: "M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M4 4l16 16",
+  person: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21c0-4.500 3.500-7 8-7s8 2.500 8 7",
   phone: "M8 2h8a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z M11 18h2",
   check: "M5 12l5 5 9-10",
 };

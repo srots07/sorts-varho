@@ -13,7 +13,6 @@ beforeEach(() => {
   vi.stubGlobal("fetch", async (u: string) => {
     urls.push(String(u));
     if (down) throw new Error("offline");
-    if (String(u).includes("nominatim")) return Response.json({ address: { town: "Kollegala Taluk", country_code: "in" } });
     const middle = Number(new URL(u).pathname.split(";")[1]?.split(",")[0]);
     // East of the usual road there is another good road; west of it only a very slow one.
     return Response.json({ code: "Ok", routes: [String(u).includes("waypoints") ? (middle > 77 ? answer(77.3, 150) : answer(76.7, 400)) : answer(77, 100)] });
@@ -27,7 +26,7 @@ it("lists the usual road and roads that really differ, without the very slow one
   const { routes } = await ask(trip);
   expect(routes).toHaveLength(2);
   expect(routes[0]).toMatchObject({ via: "", roads: ["NH 1"], fastest: true });
-  expect(routes[1]).toMatchObject({ name: "Kollegala", roads: ["SH 1"], fastest: false });
+  expect(routes[1]).toMatchObject({ roads: ["SH 1"], fastest: false });
   expect(routes[1].via).toMatch(/^11\.\d+,77\.\d+$/);
   expect(routes[1].cost).toBeGreaterThan(0);
   expect(writeCache).not.toHaveBeenCalled(); // the trip starts at a visitor's position
@@ -42,4 +41,9 @@ it("asks nothing for buses and trains and says when the service is down", async 
   down = true;
   expect((await ask(trip)).status).toBe(502);
   expect((await ask({})).status).toBe(400);
+});
+it("names the roads from our own list, without asking a name service", async () => {
+  const { routes } = await ask(trip);
+  expect(routes.every((r: { name: string }) => r.name)).toBe(true);
+  expect(urls.every((u) => u.includes("/route/v1/"))).toBe(true);
 });

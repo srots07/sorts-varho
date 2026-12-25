@@ -126,3 +126,4 @@
   .page * { animation: none !important; transition: none !important; }
   .heroBody em path { stroke-dashoffset: 0; }
 }
+.keep { margin: 0; font-size: 12px; line-height: 1.45; color: #5b6880; }

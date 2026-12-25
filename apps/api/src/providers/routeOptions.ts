@@ -3,8 +3,8 @@ import { haversineKm } from "@vahro/core/engine/geo";
 import { areasBetween, compareRoads, sideRoad } from "@vahro/core/engine/routes";
 import type { LatLng, Point, Route } from "@vahro/core/engine/types";
 import { readCache, writeCache } from "./diskCache";
-import { nameOf } from "./geocode";
 import { HOUR } from "./http";
+import { townNear, townOnlyOn } from "./ownTowns";
 import { roadRoute, roadsBetween } from "./route";
 
 /** `via`: null for the usual road. `middle` is on the part that the other roads do not use. */
@@ -12,11 +12,16 @@ export interface Option { via: LatLng | null; name: string; middle: LatLng; rout
 
 const MOST = 4, SHORTEST_TRIP = 20, TOO_ALIKE = 0.7, TOO_SLOW = 1.6;
 
+/** Lists with a gap, because a road did not load: used again for ten minutes, then asked for afresh. */
+const unfinished = new Map<string, { at: number; list: Option[] }>();
+
 /** `keep` is false when the trip starts where a visitor is now: that is never saved. */
 export async function routeOptions(a: Point, b: Point, keep = true): Promise<Option[]> {
-  const id = `options3 ${[a, b].map((p) => `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`).join(" ")}`;
+  const id = `options7 ${[a, b].map((p) => `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`).join(" ")}`;
   const saved = await readCache<Option[]>(id, 30 * 24 * HOUR);
   if (saved) return saved;
+  const recent = unfinished.get(id);
+  if (recent && Date.now() - recent.at < 10 * 60_000) return recent.list;
 
   const [main, ...others] = await roadsBetween(a, b);
   if (!main) return [];
@@ -55,18 +60,21 @@ export async function routeOptions(a: Point, b: Point, keep = true): Promise<Opt
   }
   const out: Option[] = [];
   for (const o of list) {
-    const middle = compareRoads(o.route.coords, list.filter((l) => l !== o).map((l) => l.route.coords)).apart ?? o.route.coords[o.route.coords.length >> 1];
+    const rest = list.filter((l) => l !== o).map((l) => l.route.coords);
+    const middle = compareRoads(o.route.coords, rest).apart ?? o.route.coords[o.route.coords.length >> 1];
     const { turns: _turns, fine: _fine, ...route } = o.route;
-    out.push({ via: o.via, name: list.length > 1 ? await townAt(middle) : "", middle, route });
+    const name = rest.length ? townOnlyOn(o.route.coords, rest, Math.max(10, o.route.distanceKm * 0.12)) ?? townNear(middle) ?? "" : "";
+    // Without a town of its own a road goes by its road numbers.
+    out.push({ via: o.via, name: out.some((x) => x.name === name) ? "" : name, middle, route });
   }
   // An answer with gaps is shown but not saved, so the next visitor gets the full list.
   if (keep && complete) await writeCache(id, out);
+  else if (keep) {
+    if (unfinished.size > 200) unfinished.clear();
+    unfinished.set(id, { at: Date.now(), list: out });
+  }
   return out;
 }
 
 const near = (p: LatLng, r: Route) => (r.fine ?? r.coords).some((c) => haversineKm(p, c) < 0.3);
 const nearestOn = (r: Route, p: LatLng) => (r.fine ?? r.coords).reduce((x, c) => (haversineKm(c, p) < haversineKm(x, p) ? c : x));
-const townAt = async (p: LatLng) => {
-  const { name } = await nameOf(p).catch(() => ({ name: "" }));
-  return name === "Your location" ? "" : name.split(", ").pop()!.replace(/ (taluka?|tehsil|tahsil|mandal|district)$/i, "");
-};

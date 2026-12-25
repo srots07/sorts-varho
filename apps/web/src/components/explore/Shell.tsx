@@ -3,7 +3,7 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { tripUrl } from "@/lib/trip";
 import { DEFAULTS, nextWeek } from "@vahro/core/data/tripForm";
-import { useUser } from "@/lib/useUser";
+import { firstName, useUser } from "@/lib/useUser";
 import Header from "../home/Header";
 import home from "../home/home.module.css";
 import { navItems } from "../home/nav";
@@ -17,7 +17,7 @@ export default function Shell({ dark, onSearch, children }: { dark?: boolean; on
   const openTrip = (tab: Parameters<typeof tripUrl>[1]) => router.push(tripUrl({ ...DEFAULTS, startDate: nextWeek() }, tab));
   return (
     <div className={`site ${home.home} ${styles.page} ${dark ? styles.dark : ""}`}>
-      <Header nav={navItems(openTrip)} current="Explore India" name={user?.email?.split("@")[0]} onSignOut={() => supabase?.auth.signOut()}
+      <Header nav={navItems(openTrip)} current="Explore India" name={firstName(user)} onSignOut={() => supabase?.auth.signOut()}
         alerts={false} onSearch={onSearch} onAlerts={() => router.push("/#alerts")} />
       {children}
       <Footer />

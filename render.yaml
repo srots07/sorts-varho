@@ -13,5 +13,7 @@ services:
       - { key: NODE_VERSION, value: "24" }
       - { key: CLIENT_IP_HEADER, value: cf-connecting-ip }
       - { key: WEB_ORIGIN, sync: false } # the website's address, such as https://example.in
+      - { key: NEXT_PUBLIC_SUPABASE_URL, sync: false } # for accounts; the same two values as on the website
+      - { key: NEXT_PUBLIC_SUPABASE_ANON_KEY, sync: false }
       - { key: OPENCHARGEMAP_API_KEY, sync: false }
       - { key: DATA_GOV_IN_API_KEY, sync: false }

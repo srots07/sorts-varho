@@ -27,10 +27,22 @@ it("refuses positions outside India and bad input, and says when the service is 
   expect((await ask("/api/where", { at: [51.5, 0] })).error).toMatch(/outside India/);
   expect((await ask("/api/directions", { from: ["x", 1] })).status).toBe(400);
   expect((await ask("/api/directions", { from: [12, 77.1], to: [12.2, 77] })).status).toBe(503);
-  expect((await ask("/api/where", { at: [12, 77] })).from).toBe("Your location @12.000,77.000");
+  expect((await ask("/api/where", { at: [12, 77] })).from).toBe("Yelandur @12.000,77.000");
 });
 it("finds a full street address, but not a street for a bare name", async () => {
   vi.stubGlobal("fetch", async () => Response.json([{ category: "highway", type: "primary", lat: "12.97", lon: "77.64", name: "100 Feet Road", display_name: "" }]));
   expect((await geocode("100 Feet Road, Indiranagar"))?.name).toBe("100 Feet Road");
   expect(await geocode("100 Feet Road")).toBeNull();
+});
+it("uses the second name service when the first is down, without its guesses", async () => {
+  const place = (name: string, osm_key: string, osm_value: string) => ({ properties: { name, osm_key, osm_value, countrycode: "IN", county: "Mawal", state: "Maharashtra" }, geometry: { coordinates: [73.4, 18.75] } });
+  vi.stubGlobal("fetch", async (u: string) => (String(u).includes("photon")
+    ? Response.json({ features: [place("Kaza", "railway", "platform"), place("Kaza", "place", "town")] }) : new Response("", { status: 503 })));
+  expect(await geocode("Kazaa")).toEqual({ name: "Kaza", lat: 18.75, lng: 73.4, state: "Maharashtra" });
+  expect(await geocode("Qzxqwv")).toBeNull();
+  expect((await ask("/api/where", { at: [18.75, 73.4] })).from).toMatch(/^Mawal @/);
+  expect(writeCache).not.toHaveBeenCalled();
+});
+it("says when a request is too large", async () => {
+  expect((await app.request("/api/plan", { method: "POST", body: "a".repeat(300_000) })).status).toBe(413);
 });

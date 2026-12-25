@@ -13,6 +13,7 @@ import { tripUrl } from "@/lib/trip";
 import { DEFAULTS, nextWeek } from "@vahro/core/data/tripForm";
 import type { Tab } from "@vahro/core/data/tripView";
 import { useTrips } from "@/lib/useTrips";
+import { firstName } from "@/lib/useUser";
 import { DESTINATIONS, findDestination, ZONE_MONTHS } from "@vahro/core/data/destinations";
 import { noticesFor, STATS, todayWeather, TRENDING, type Now } from "@vahro/core/data/home";
 import { STATES } from "@vahro/core/data/states";
@@ -54,7 +55,7 @@ export default function Home() {
 
   return (
     <div className={`site ${styles.home}`}>
-      <Header nav={navItems(openTab)} current="Home" name={user?.email?.split("@")[0]} onSignOut={() => supabase?.auth.signOut()}
+      <Header nav={navItems(openTab)} current="Home" name={firstName(user)} onSignOut={() => supabase?.auth.signOut()}
         alerts={noticesFor(input.to, input.startDate).some((n) => n.level === "Alert")}
         onSearch={() => { scrollTo("search"); toRef.current?.focus({ preventScroll: true }); toRef.current?.select(); }}
         onAlerts={() => scrollTo("alerts")} />

@@ -24,4 +24,16 @@ export function indianMobile(input: string): string | null {
   return /^[6-9]\d{9}$/.test(digits) ? `+91${digits}` : null;
 }
 
+/** A person's name with tidy spaces; null when it is too short, too long or not a name. */
+export function personName(input: string): string | null {
+  const name = input.trim().replace(/\s+/g, " ");
+  return name.length >= 2 && name.length <= 60 && /^[\p{L}\p{M}][\p{L}\p{M} .'’-]*$/u.test(name) ? name : null;
+}
+
+/** Where to go after the login: only a page of this website, never another address. */
+export const nextPage = (next: string | null | undefined): string => (next && /^\/(?![/\\])[^\\\s]*$/.test(next) ? next : "/");
+
+/** Plans are deleted this many months after they were last planned (supabase/migrations/0002_accounts.sql). */
+export const KEEP_MONTHS = 6;
+
 export const notEnabled = (name: string) => `${name} login is not turned on yet. Enable it in Supabase → Authentication → Providers.`;

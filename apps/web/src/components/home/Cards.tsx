@@ -90,8 +90,8 @@ export function MyTrips({ trips, signedIn, onOpen, onRemove }: {
           </article>
         );
       })}
-      {!trips.length && <p className="muted">No saved trips yet. Plan a trip, then choose “Save this trip”.</p>}
-      {trips.length > 0 && <p className="muted">{signedIn ? "Saved to your account." : "Saved in this browser only. Login to keep them on every device."}</p>}
+      {!trips.length && <p className="muted">{signedIn ? "No plans yet. Every trip you plan is kept here." : "No saved trips yet. Plan a trip, then choose “Save Trip”."}</p>}
+      {trips.length > 0 && <p className="muted">{signedIn ? "Kept in your account for 6 months after planning, then deleted." : "Saved in this browser only. Login to keep them on every device."}</p>}
     </section>
   );
 }

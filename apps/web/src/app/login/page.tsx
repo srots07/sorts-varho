@@ -1,5 +1,5 @@
 "use client";
-import { indianMobile, notEnabled, providerEnabled } from "@vahro/core/auth";
+import { indianMobile, nextPage, notEnabled, personName, providerEnabled } from "@vahro/core/auth";
 import { COPY, FEATURES, FIELD_ICONS, PHOTO_CREDIT } from "@vahro/core/data/loginContent";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -15,6 +15,9 @@ type View = "signin" | "signup" | "otp";
 export default function Login() {
   const router = useRouter();
   const [view, setView] = useState<View>("signin");
+  const [name, setName] = useState("");
+  const [next, setNext] = useState("/");
+  const [ways, setWays] = useState({ google: !supabase, apple: !supabase, phone: !supabase }); // other ways to log in that are switched on
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
@@ -26,6 +29,17 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const [active, setActive] = useState(0);
   const [held, setHeld] = useState(false);
+
+  // "Plan My Trip" sends new visitors here and says where to go afterwards.
+  useEffect(() => {
+    const q = new URLSearchParams(location.search), to = nextPage(q.get("next"));
+    setNext(to);
+    if (q.get("new")) setView("signup");
+    if (!supabase) return;
+    supabase.auth.getSession().then(({ data }) => { if (data.session) router.replace(to); });
+    const { url, key } = supabaseConfig!;
+    Promise.all((["google", "apple", "phone"] as const).map((p) => providerEnabled(url, key, p))).then(([google, apple, phone]) => setWays({ google, apple, phone }));
+  }, [router]);
 
   // Features take turns until the visitor picks one.
   useEffect(() => {
@@ -63,12 +77,20 @@ export default function Login() {
     e.preventDefault();
     void run(async (client) => {
       setRemember(remember);
-      const { data, error } = view === "signup"
-        ? await client.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } })
-        : await client.auth.signInWithPassword({ email, password });
-      if (error) return error.message;
-      if (!data.session) return "Check your email and open the confirmation link, then log in.";
-      router.push("/");
+      if (view === "signin") {
+        const { error } = await client.auth.signInWithPassword({ email, password });
+        if (error) return error.message;
+        return router.push(next);
+      }
+      const fullName = personName(name), number = indianMobile(phone);
+      if (!fullName) return "Enter your name, using letters only.";
+      if (!number) return "Enter a 10-digit Indian mobile number.";
+      const { data, error } = await client.auth.signUp({ email, password, options: { data: { name: fullName, phone: number }, emailRedirectTo: window.location.origin + next } });
+      if (error) return /already registered/i.test(error.message) ? "This email already has an account. Press Login above." : error.message;
+      // With email confirmation on, Supabase answers a known email with an empty account.
+      if (data.user && !data.user.identities?.length) return "This email already has an account. Press Login above.";
+      if (!data.session) return "Almost done. Open the link we sent to your email, and your trip opens.";
+      router.push(next);
     });
   };
 
@@ -79,7 +101,7 @@ export default function Login() {
         setRemember(remember);
         const { error } = await client.auth.verifyOtp({ phone: sentTo, token: code.trim(), type: "sms" });
         if (error) return error.message;
-        router.push("/");
+        router.push(next);
         return;
       }
       const number = indianMobile(phone);
@@ -96,7 +118,7 @@ export default function Login() {
     run(async (client) => {
       if (!(await providerEnabled(supabaseConfig!.url, supabaseConfig!.key, provider))) return notEnabled(name);
       setRemember(remember);
-      const { error } = await client.auth.signInWithOAuth({ provider, options: { redirectTo: window.location.origin } });
+      const { error } = await client.auth.signInWithOAuth({ provider, options: { redirectTo: window.location.origin + next } });
       if (error) return error.message;
     });
 
@@ -188,6 +210,19 @@ export default function Login() {
             </form>
           ) : (
             <form className={styles.form} onSubmit={submit}>
+              {view === "signup" && (
+                <>
+                  <label className={styles.control}>
+                    <Icon path={FIELD_ICONS.person} />
+                    <input required maxLength={60} autoComplete="name" aria-label="Name" placeholder="Your name" value={name} onChange={(e) => setName(e.target.value)} />
+                  </label>
+                  <label className={styles.control}>
+                    <Icon path={FIELD_ICONS.phone} />
+                    <span className={styles.prefix}>+91</span>
+                    <input type="tel" inputMode="numeric" required maxLength={16} autoComplete="tel-national" aria-label="Mobile number" placeholder="Phone number" value={phone} onChange={(e) => setPhone(e.target.value)} />
+                  </label>
+                </>
+              )}
               <label className={styles.control}>
                 <Icon path={FIELD_ICONS.mail} />
                 <input type="email" required autoComplete="email" aria-label="Email" placeholder="Enter your email" value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -204,21 +239,26 @@ export default function Login() {
                 <label><input type="checkbox" checked={remember} onChange={(e) => setRememberBox(e.target.checked)} /> Remember me</label>
                 {view === "signin" && <button type="button" className={styles.link} onClick={forgot}>Forgot Password?</button>}
               </div>
+              {view === "signup" && <p className={styles.keep}>We keep only your name, phone, email and trip plans. Plans are deleted after 6 months. <Link href="/privacy">Privacy</Link></p>}
               <button className={styles.submit} disabled={busy}>{busy ? spinner : <>{view === "signup" ? "Create Account" : "Login"} <span aria-hidden="true">→</span></>}</button>
             </form>
           )}
 
           <div role="status">{message.text && <p key={message.n} className={styles.message}>{message.text}</p>}</div>
 
-          <div className={styles.divider}>Or continue with</div>
-          <div className={styles.social}>
-            <button type="button" disabled={busy} onClick={() => social("google", "Google")}><Google /> Continue with Google</button>
-            <button type="button" disabled={busy} onClick={() => social("apple", "Apple")}><Apple /> Continue with Apple</button>
-          </div>
-          {view !== "otp" && (
+          {view !== "signup" && (ways.google || ways.apple) && (
+            <>
+              <div className={styles.divider}>Or continue with</div>
+              <div className={styles.social}>
+                {ways.google && <button type="button" disabled={busy} onClick={() => social("google", "Google")}><Google /> Continue with Google</button>}
+                {ways.apple && <button type="button" disabled={busy} onClick={() => social("apple", "Apple")}><Apple /> Continue with Apple</button>}
+              </div>
+            </>
+          )}
+          {view === "signin" && ways.phone && (
             <button type="button" className={styles.otp} onClick={() => go("otp")}><Icon path={FIELD_ICONS.phone} size={18} /> Login with OTP</button>
           )}
-          <Link className={styles.guest} href="/">Continue without an account</Link>
+          <Link className={styles.guest} href="/">{next === "/" ? "Continue without an account" : "← Back to the home page"}</Link>
           <Skyline className={styles.skyline} />
         </main>
       </div>

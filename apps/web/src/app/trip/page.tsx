@@ -23,6 +23,7 @@ import type { Tab } from "@vahro/core/data/tripView";
 import { useBudget } from "@/lib/useBudget";
 import { useRoutes } from "@/lib/useRoutes";
 import { useTrips } from "@/lib/useTrips";
+import { firstName } from "@/lib/useUser";
 import { limitOf, withEdits } from "@vahro/core/engine/myBudget";
 import { loadPlaces } from "@vahro/core/engine/places";
 import type { Poi, PoiState, TripData } from "@vahro/core/api";
@@ -32,7 +33,9 @@ function Trip() {
   const router = useRouter();
   const query = useSearchParams().toString();
   const trip = useMemo(() => tripFromQuery(query), [query]);
-  const { user, save, notice } = useTrips();
+  const { user, ready, save, notice } = useTrips();
+  // Planning needs an account as soon as accounts are switched on.
+  const allowed = !supabase || !!user;
   const [form, setForm] = useState<TripInput>(DEFAULTS);
   const [planned, setData] = useState<TripData | null>(null);
   const budget = useBudget(planned?.input);
@@ -84,7 +87,7 @@ function Trip() {
     setError("");
     setEditing(!trip);
     setForm(trip ?? { ...DEFAULTS, startDate: nextWeek() });
-    if (!trip) return;
+    if (!trip || !allowed) return;
     setBusy(true);
     (async () => {
       try {
@@ -101,7 +104,22 @@ function Trip() {
         if (id === request.current) setBusy(false);
       }
     })();
-  }, [trip, attempt, loadPois]);
+  }, [trip, attempt, allowed, loadPois]);
+
+  // Not logged in yet: make an account first, then come back to this same trip.
+  useEffect(() => {
+    if (ready && !allowed && trip) router.replace(`/login?new=1&next=${encodeURIComponent(`/trip${location.search}`)}`);
+  }, [ready, allowed, trip, router]);
+
+  // Every plan is kept in the account by itself, once.
+  const kept = useRef("");
+  useEffect(() => {
+    if (!planned || !user) return;
+    const plan = `${user.id} ${JSON.stringify(planned.input)}`;
+    if (kept.current === plan) return;
+    kept.current = plan;
+    save(planned.input);
+  }, [planned, user, save]);
 
   // Open the part named in the address once the plan is on the page.
   useEffect(() => {
@@ -135,16 +153,17 @@ function Trip() {
 
   return (
     <div className={`site ${home.home} ${styles.page}`}>
-      <Header nav={navItems(open)} current="Trip Planner" name={user?.email?.split("@")[0]} onSignOut={() => supabase?.auth.signOut()}
+      <Header nav={navItems(open)} current="Trip Planner" name={firstName(user)} onSignOut={() => supabase?.auth.signOut()}
         alerts={data?.season.rating === "A"} onSearch={edit} onAlerts={() => open("Safety")} />
       <main className={styles.main}>
-        {editing && (
+        {trip && !allowed && <p className={styles.busy} role="status"><i /> Opening the login…</p>}
+        {editing && (allowed || !trip) && (
           <div className={styles.edit}>
             <SearchCard value={form} onChange={setForm} onSubmit={() => submit()} busy={busy} error={error} tab={formTab} onTab={setFormTab} toRef={toRef} />
           </div>
         )}
         {busy && <p className={styles.busy} role="status"><i /> Planning your trip{trip && ` from ${placeName(trip.from)} to ${placeName(trip.to)}`}…</p>}
-        {!data && !busy && <Start to={form.to} open={open} />}
+        {!data && !busy && (allowed || !trip) && <Start to={form.to} open={open} />}
         {data && plan && (
           <>
             <div className={styles.board}>

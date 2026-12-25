@@ -5,6 +5,7 @@ import { amountOf, editKey, KINDS, spending, waysToSave, type Edits, type Way } 
 import type { CostId, CostLine, Mode, Plan, Tier } from "@vahro/core/engine/types";
 import { useState } from "react";
 import type { BudgetStore } from "@/lib/useBudget";
+import Split, { newId } from "./Split";
 import styles from "./budget.module.css";
 
 const today = () => {
@@ -40,6 +41,10 @@ export default function Budget({ data, plan, limit, budget, onTier, onMode }: {
   const [kind, setKind] = useState<CostId>("food");
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
+  const { friends } = mine, sharing = friends.length > 1;
+  const [payer, setPayer] = useState("");
+  const [out, setOut] = useState<string[]>([]); // friends this spending is not for
+  const by = friends.includes(payer) ? payer : friends[0], whom = friends.filter((f) => !out.includes(f));
 
   const key = editKey(input, plan.tier);
   const edits = mine.edits[key] ?? {};
@@ -58,9 +63,10 @@ export default function Budget({ data, plan, limit, budget, onTier, onMode }: {
     e.preventDefault();
     const n = amountOf(amount);
     if (!n) return setError("Type the amount in rupees, for example 450.");
-    const item = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, date: today(), kind, note: note.trim(), amount: n };
+    if (sharing && !whom.length) return setError("Choose at least one person it was for.");
+    const item = { id: newId(), date: today(), kind, note: note.trim(), amount: n, ...(sharing && { by, for: whom }) };
     change((now) => ({ ...now, spent: [item, ...now.spent] }));
-    setAmount(""); setNote(""); setError("");
+    setAmount(""); setNote(""); setError(""); setOut([]);
   };
 
   const lines: CostLine[] = editing && !plan.costs.some((c) => c.id === "other")
@@ -127,6 +133,15 @@ export default function Budget({ data, plan, limit, budget, onTier, onMode }: {
             {KINDS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </select>
           <input aria-label="Note" placeholder="Note, for example lunch" maxLength={60} value={note} onChange={(e) => setNote(e.target.value)} />
+          {sharing && (
+            <>
+              <label className={styles.whole}>Paid by<select value={by} onChange={(e) => setPayer(e.target.value)}>{friends.map((f) => <option key={f}>{f}</option>)}</select></label>
+              <fieldset className={styles.whom}>
+                <legend>For</legend>
+                {friends.map((f) => <label key={f}><input type="checkbox" checked={!out.includes(f)} onChange={() => setOut(out.includes(f) ? out.filter((x) => x !== f) : [...out, f])} />{f}</label>)}
+              </fieldset>
+            </>
+          )}
           <button type="submit">Add</button>
         </form>
         {error && <p className={styles.error} role="alert">{error}</p>}
@@ -140,15 +155,20 @@ export default function Budget({ data, plan, limit, budget, onTier, onMode }: {
             {mine.spent.map((s) => {
               const name = s.note || KINDS.find(([id]) => id === s.kind)?.[1];
               return (
-                <li key={s.id}><time>{shortDay(s.date)}</time><span>{name}</span><b>{rupees(s.amount)}</b>
+                <li key={s.id}><time>{shortDay(s.date)}</time><span>{name}{sharing && (s.by
+                  ? <small>{s.by} paid, for {s.for!.length === friends.length ? "everyone" : s.for!.join(", ")}</small>
+                  : <select aria-label={`Who paid ${name} ${rupees(s.amount)}?`} value="" onChange={(e) => { const who = e.target.value; change((now) => ({ ...now, spent: now.spent.map((x) => (x.id === s.id ? { ...x, by: who, for: now.friends } : x)) })); }}>
+                      <option value="" disabled>Who paid?</option>{friends.map((f) => <option key={f}>{f}</option>)}
+                    </select>)}</span><b>{rupees(s.amount)}</b>
                   <button type="button" aria-label={`Remove ${name} ${rupees(s.amount)}`} onClick={() => change((now) => ({ ...now, spent: now.spent.filter((x) => x.id !== s.id) }))}>×</button>
                 </li>
               );
             })}
           </ul>
         )}
-        <p className="muted">{blocked ? "This browser does not allow saving, so your changes are lost when you close the page." : "Your prices and spending are kept in this browser only. They are not part of a shared link."}</p>
       </section>
+      <Split budget={budget} trip={`${data.from.name} to ${data.to.name}`} />
+      <p className="muted">{blocked ? "This browser does not allow saving, so your changes are lost when you close the page." : "Your prices, spending and friends' names are kept in this browser only. They are not part of a shared link."}</p>
     </>
   );
 }

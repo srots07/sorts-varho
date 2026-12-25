@@ -2,6 +2,8 @@
  * Saved trips. The user's own login token is passed on to Supabase, so row level
  * security decides what they can see. No service role key is used here.
  */
+import { KEEP_MONTHS } from "@vahro/core/auth";
+import { placeName } from "@vahro/core/data/myPlace";
 import { parseInput } from "@vahro/core/validate";
 
 const reply = (body: unknown, status = 200) => Response.json(body, { status });
@@ -27,7 +29,10 @@ const failed = async (res: Response) => {
 export async function listTrips(req: Request) {
   const s = await signedIn(req);
   if (s.error) return s.error;
-  const res = await fetch(`${s.table}?select=id,input,created_at&order=created_at.desc&limit=50`, { headers: s.headers });
+  // Old plans are deleted at night; this hides one that is due today.
+  const oldest = new Date();
+  oldest.setMonth(oldest.getMonth() - KEEP_MONTHS);
+  const res = await fetch(`${s.table}?select=id,input,created_at&created_at=gte.${oldest.toISOString()}&order=created_at.desc&limit=50`, { headers: s.headers });
   return res.ok ? reply(await res.json()) : failed(res);
 }
 
@@ -40,7 +45,12 @@ export async function saveTrip(req: Request) {
   } catch (e) {
     return reply({ error: e instanceof Error ? e.message : "Bad request" }, 400);
   }
-  const res = await fetch(s.table, { method: "POST", headers: s.headers, body: JSON.stringify({ user_id: s.user.id, input }) });
+  // The name of an area is kept, never the position of the visitor.
+  input = { ...input, from: placeName(input.from), to: placeName(input.to) };
+  // The same trip planned again takes the place of the earlier one.
+  const res = await fetch(`${s.table}?on_conflict=user_id,from_place,to_place,travel_date`, {
+    method: "POST", headers: { ...s.headers, Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify({ user_id: s.user.id, input }),
+  });
   return res.ok ? reply({ ok: true }, 201) : failed(res);
 }
 

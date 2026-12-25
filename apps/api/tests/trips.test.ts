@@ -33,5 +33,20 @@ describe("saved trips", () => {
     });
     expect((await save({ authorization: "Bearer token" })).status).toBe(201);
     expect(JSON.parse(calls[1].body!).user_id).toBe("user-1");
+    expect(calls[1].url).toContain("on_conflict=user_id,from_place,to_place,travel_date");
+  });
+
+  it("keeps the area but not the position, and lists only the last six months", async () => {
+    configure();
+    const calls: { url: string; body?: string }[] = [];
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => { calls.push({ url, body: init?.body as string }); return url.endsWith("/user") ? Response.json({ id: "user-1" }) : Response.json([], { status: init?.method ? 201 : 200 }); });
+    const headers = { authorization: "Bearer token" };
+    await app.request("/api/trips", { method: "POST", headers, body: JSON.stringify({ ...input, from: "Indiranagar, Bengaluru @12.978,77.641" }) });
+    expect(calls[1].body).not.toContain("12.978");
+    expect(JSON.parse(calls[1].body!).input.from).toBe("Indiranagar, Bengaluru");
+    expect((await app.request("/api/trips", { headers })).status).toBe(200);
+    const since = new Date(/created_at=gte\.([^&]+)/.exec(calls[3].url)![1]), days = (Date.now() - since.getTime()) / 86_400_000;
+    expect(days).toBeGreaterThan(178);
+    expect(days).toBeLessThan(186);
   });
 });

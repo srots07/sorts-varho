@@ -70,7 +70,7 @@ it("accepts only real amounts and undamaged saved data", () => {
   expect(["450", "₹1,200", "12.5", "0"].map(amountOf)).toEqual([450, 1200, 12.5, 0]);
   expect(["", "abc", "-5", "1e9", "99999999999"].map(amountOf)).toEqual([null, null, null, null, null]);
   for (const bad of [null, 5, "x", [], { spent: 3, edits: 4 }, { spent: [null, { amount: "5" }], edits: { a: null } }]) expect(readMine(bad)).toEqual(EMPTY);
-  const good: MyBudget = { limit: { was: 1, now: 2 }, edits: { k: { food: 300 } }, spent: [{ id: "a", date: "2027-01-15", kind: "food", note: "lunch", amount: 450 }] };
+  const good: MyBudget = { limit: { was: 1, now: 2 }, edits: { k: { food: 300 } }, spent: [{ id: "a", date: "2027-01-15", kind: "food", note: "lunch", amount: 450, by: "Ravi", for: ["Ravi", "Kiran"] }], friends: ["Ravi", "Kiran"], paid: [{ id: "p", from: "Kiran", to: "Ravi", amount: 225 }] };
   expect(readMine(JSON.parse(JSON.stringify(good)))).toEqual(good);
   expect(tripKey({ ...input, mode: "train", men: 4 })).toBe(tripKey(input));
 });

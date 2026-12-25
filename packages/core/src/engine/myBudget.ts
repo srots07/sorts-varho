@@ -2,20 +2,29 @@ import { MODE_NAMES } from "../data/tripForm";
 import { rupees } from "../data/tripView";
 import { estimateCost, RATES, RESERVE, travellers } from "./budget";
 import { isSelfDrive } from "./drive";
+import { MOST_FRIENDS, type Payment } from "./split";
 import type { CostId, CostLine, Mode, Plan, Tier, TripInput } from "./types";
 
 /** The traveller's own prices. For lines with a rate it is the price of one (a room a night), otherwise the whole amount. */
 export type Edits = Partial<Record<CostId, number>>;
-export interface Spend { id: string; date: string; kind: CostId; note: string; amount: number }
+export interface Spend {
+  id: string; date: string; kind: CostId; note: string; amount: number;
+  /** the friend who paid, and everyone it was for */
+  by?: string; for?: string[];
+}
 /** What one traveller changed and spent on one trip. */
 export interface MyBudget {
   /** a new total budget, used while the search form still says `was` */
   limit?: { was: number; now: number };
   edits: Record<string, Edits>;
   spent: Spend[];
+  /** everyone who shares the costs, the traveller too */
+  friends: string[];
+  /** what friends already gave each other */
+  paid: Payment[];
 }
 
-export const EMPTY: MyBudget = { edits: {}, spent: [] };
+export const EMPTY: MyBudget = { edits: {}, spent: [], friends: [], paid: [] };
 export const MOST = 10_000_000;
 
 /** What money can be spent on, in the order of the cost list. */
@@ -120,8 +129,14 @@ export function readMine(raw: unknown): MyBudget {
   for (const [key, e] of Object.entries((r.edits && typeof r.edits === "object" ? r.edits : {}) as Record<string, unknown>)) {
     if (e && typeof e === "object") edits[key] = Object.fromEntries(Object.entries(e).filter(([id, n]) => known.has(id) && ok(n)));
   }
+  const friends = [...new Set((Array.isArray(r.friends) ? r.friends : []).filter((f): f is string => typeof f === "string" && !!f && f.length <= 30))].slice(0, MOST_FRIENDS);
   const spent = (Array.isArray(r.spent) ? r.spent : []).filter((s): s is Spend =>
-    !!s && typeof s.id === "string" && typeof s.date === "string" && typeof s.note === "string" && known.has(s.kind) && ok(s.amount));
+    !!s && typeof s.id === "string" && typeof s.date === "string" && typeof s.note === "string" && known.has(s.kind) && ok(s.amount))
+    .map(({ by, for: whom, ...s }) => {
+      const list = [...new Set(Array.isArray(whom) ? whom.filter((f) => friends.includes(f)) : [])];
+      return by && friends.includes(by) && list.length ? { ...s, by, for: list } : s;
+    });
+  const paid = (Array.isArray(r.paid) ? r.paid : []).filter((p): p is Payment => !!p && typeof p.id === "string" && friends.includes(p.from) && friends.includes(p.to) && p.from !== p.to && ok(p.amount));
   const l = r.limit as MyBudget["limit"];
-  return { edits, spent, ...(l && ok(l.was) && ok(l.now) && { limit: { was: l.was, now: l.now } }) };
+  return { edits, spent, friends, paid, ...(l && ok(l.was) && ok(l.now) && { limit: { was: l.was, now: l.now } }) };
 }

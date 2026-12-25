@@ -19,7 +19,7 @@ const NEARBY = /^http:\/\/(localhost|127\.0\.0\.1|10(\.\d{1,3}){3}|192\.168(\.\d
 app.use("*", cors({
   origin: allowed?.length ? allowed : (origin) => (process.env.NODE_ENV !== "production" && NEARBY.test(origin) ? origin : "http://localhost:3000"),
 }));
-app.use("*", bodyLimit({ maxSize: 200 * 1024 }));
+app.use("*", bodyLimit({ maxSize: 200 * 1024, onError: (c) => c.json({ error: "That request is too large." }, 413) }));
 
 // The website and the app always expect JSON, also when something breaks.
 app.onError((e, c) => {
