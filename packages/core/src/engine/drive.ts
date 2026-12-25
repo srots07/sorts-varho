@@ -1,3 +1,4 @@
+import { boatKm, boatWarning, crossing, crossingMinutes } from "./boat";
 import { kmRangeInArea, pointAtKm } from "./geo";
 import type { Item, ItemType, Route, Rule, TripInput } from "./types";
 
@@ -21,7 +22,7 @@ const SLOWDOWN: Record<TripInput["mode"], number> = {
 const WINDING = 1.8;
 
 export const travelMinutes = (route: Route, mode: TripInput["mode"]) =>
-  route.durationMin * (SLOWDOWN[mode] + (mode === "train" ? 0 : WINDING * (route.winding ?? 0)));
+  route.durationMin * (SLOWDOWN[mode] + (mode === "train" ? 0 : WINDING * (route.winding ?? 0))) + (route.boats ?? []).reduce((s, b) => s + crossingMinutes(b), 0);
 
 export const isSelfDrive = (m: TripInput["mode"]) => m === "car" || m === "bike" || m === "ev" || m === "rental";
 
@@ -59,8 +60,9 @@ export function driveLeg(
 ): LegResult {
   const self = isSelfDrive(input.mode);
   const driveMin = travelMinutes(route, input.mode);
-  const kmPerMin = route.distanceKm / Math.max(driveMin, 1);
-  const warnings: string[] = [];
+  const boats = [...(route.boats ?? [])];
+  const kmPerMin = Math.max((route.distanceKm - boatKm(boats)) / Math.max(driveMin - boats.reduce((s, b) => s + crossingMinutes(b), 0), 1), 0.05);
+  const warnings: string[] = hadBreakfast || !boats.length ? [] : [boatWarning(boats, self)];
 
   const gates = rules.flatMap((r) => {
     if (!r.closed || !r.area) return [];
@@ -93,6 +95,15 @@ export function driveLeg(
   add("depart", `Start from ${from}`, 0, self ? "Check tyres, fluids, spare wheel and documents." : "Reach the boarding point 30 minutes early.");
 
   while (km < route.distanceKm - 0.5 && halts < 20) {
+    if (boats[0] && km >= boats[0].atKm - 0.05) {
+      const boat = boats.shift()!, over = crossing(boat, now);
+      items.push(...over.items.map((i) => ({ ...i, km: Math.round(km) })));
+      km = Math.max(km, boat.atKm + boat.km);
+      now = over.end;
+      sinceBreak = 0;
+      if (over.halted) { halts++; today = 0; }
+      continue;
+    }
     if (Math.floor(now / DAY) !== mealDay) { mealDay = Math.floor(now / DAY); meals = new Set(); }
     const nearlyThere = (route.distanceKm - km) / kmPerMin < NEARLY_THERE_MIN;
     // Forest and ghat gates: never plan to be inside a closed stretch.
@@ -132,7 +143,7 @@ export function driveLeg(
     }
 
     const remaining = route.distanceKm - km;
-    const stepKm = Math.min(kmPerMin * STEP, remaining);
+    const stepKm = Math.min(kmPerMin * STEP, remaining, boats[0] ? boats[0].atKm - km : Infinity);
     const stepMin = stepKm / kmPerMin;
     // Top up before a forest stretch: there is usually no fuel inside.
     const ahead = gates.find((g) => g.from > km && g.from <= km + stepKm);

@@ -4,7 +4,7 @@ import type { RouteList } from "@/lib/useRoutes";
 import styles from "./routes.module.css";
 
 export const hours = (min: number) => { const m = Math.round(min / 5) * 5; return `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`; };
-export const routeName = (r: RouteChoice) => (r.name ? `Via ${r.name}` : r.roads.length ? `By ${r.roads.slice(0, 2).join(" and ")}` : "Usual road");
+export const routeName = (r: RouteChoice) => (r.boats?.length ? (r.boats.length > 1 ? `${r.boats.length} boats, changing at ${r.boats[0].to}` : `Boat from ${r.boats[0].from}`) : r.name ? `Via ${r.name}` : r.roads.length ? `By ${r.roads.slice(0, 2).join(" and ")}` : "Usual road");
 
 /** Cards to compare the roads. `final` is the one the plan uses, `shown` the one being looked at. */
 export default function RoutePicker({ routes, final, shown, onShow, onUse, onRetry, busy }: {
@@ -34,7 +34,7 @@ export default function RoutePicker({ routes, final, shown, onShow, onUse, onRet
       {look && (
         <div className={styles.look}>
           <p role="status">
-            <b>{look === chosen ? "Your final route" : "Looking at"}: {routeName(look)}.</b> About {hours(look.minutes)} of driving one way, without stops. Fuel and tolls both ways about {rupees(look.cost)}.
+            <b>{look === chosen ? "Your final route" : "Looking at"}: {routeName(look)}.</b> About {hours(look.minutes)} of {look.boats?.length ? "road and boat" : "driving"} one way, without stops. {look.boats?.length ? "Fuel, tolls and boat tickets" : "Fuel and tolls"} both ways about {rupees(look.cost)}.
             {look.rules.length > 0 && ` Rules on this road: ${look.rules.join("; ")}.`}
           </p>
           {look !== chosen && <button type="button" className={styles.use} disabled={busy} onClick={() => onUse(look.via)}>Make this my final route</button>}

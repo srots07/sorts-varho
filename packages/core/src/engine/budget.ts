@@ -1,6 +1,7 @@
 import { isSelfDrive } from "./drive";
 import { VEHICLE } from "../data/vehicles";
-import type { CostId, CostLine, Flight, Tier, TripInput } from "./types";
+import { boatFare, boatKm } from "./boat";
+import type { Boat, CostId, CostLine, Flight, Tier, TripInput } from "./types";
 
 /** Planning assumptions, not quotes. Edit here (or later from the admin page). */
 export const RATES = {
@@ -16,7 +17,6 @@ export const RATES = {
   /** one economy ticket one way, booked some weeks ahead */
   flight: { fixed: 2200, perKm: 2.8 },
   airportTaxi: { perKm: 20, least: 300 },
-  ferry: 800,
 };
 
 /** Share of the other costs kept for surprises. */
@@ -31,9 +31,10 @@ export function travellers(i: TripInput) {
 
 export function estimateCost(args: {
   input: TripInput; tier: Tier; days: number; nights: number;
-  oneWayKm: number; sightFees: number; localKm: number; flight?: Flight;
+  oneWayKm: number; sightFees: number; localKm: number; flight?: Flight; boats?: Boat[];
 }): CostLine[] {
-  const { input, tier, days, nights, oneWayKm, sightFees, localKm, flight } = args;
+  const { input, tier, days, nights, sightFees, localKm, flight, boats = [] } = args;
+  const oneWayKm = args.oneWayKm - (flight ? 0 : boatKm(boats));
   const { adults, children, total } = travellers(input);
   const rooms = Math.max(1, Math.ceil((adults + children / 2) / 2));
   const lines: CostLine[] = [];
@@ -47,7 +48,7 @@ export function estimateCost(args: {
   if (flight) {
     const seat = Math.round((RATES.flight.fixed + flight.airKm * RATES.flight.perKm) / 50) * 50, cars = Math.ceil(total / 4);
     addRate("travel", "Flight tickets (estimate)", seat, total * 2, "a seat one way", "Fares change every day. Check the real fare before you book.");
-    const ride = [flight.toAirport, flight.toPlace].reduce((s, l) => s + (l.boat ? RATES.ferry * total : Math.max(RATES.airportTaxi.least, l.km * RATES.airportTaxi.perKm) * cars), 0);
+    const ride = [flight.toAirport, flight.toPlace].reduce((s, l) => s + Math.max(RATES.airportTaxi.least, (l.km - boatKm(l.boats)) * RATES.airportTaxi.perKm) * cars, 0);
     add("transfer", "To and from the airports", ride * 2, `Taxi both ways${cars > 1 ? `, ${cars} cars` : ""}. An airport bus costs less.`);
     addRate("local", "Local taxi and bus", RATES.localTravelDay[tier], days, "a day");
   } else if (isSelfDrive(input.mode)) {
@@ -64,6 +65,7 @@ export function estimateCost(args: {
     add("travel", "Return tickets (estimate)", oneWayKm * 2 * rate * (adults + children * 0.5), "Check the real fare on the booking site");
     addRate("local", "Local taxi and bus", RATES.localTravelDay[tier], days, "a day");
   }
+  add("ferry", "Boat tickets (estimate)", boats.reduce((s, b) => s + boatFare(b.km), 0) * total * 2, "Both ways, for people only. A vehicle costs extra. Check the real fare at the jetty.");
   addRate("stay", "Hotel", RATES.room[tier], rooms * nights, "a room a night", `${many(rooms, "room")} × ${many(nights, "night")} at ₹${RATES.room[tier].toLocaleString("en-IN")}`);
   addRate("food", "Food", RATES.foodPerAdultDay[tier], (adults + children * 0.6) * days, "an adult a day");
   add("entry", "Entry tickets (approx.)", sightFees * (adults + children * 0.5));

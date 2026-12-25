@@ -9,9 +9,12 @@ import type { LatLng, Point } from "@vahro/core/engine/types";
 type Row = [string, string, number, number, number, string[]];
 let rows: Row[] | undefined;
 
+/** Well-known island places that GeoNames leaves out. */
+const EXTRA: Row[] = [["Gangasagar", "West Bengal", 21.6376, 88.0766, 20_000, ["ganga sagar", "sagar island"]],
+  ["St Mary's Island", "Karnataka", 13.3797, 74.6725, 20_000, ["st marys island", "st. mary's island", "st mary's islands", "st. mary's islands", "st. marys island", "malpe island"]]];
 function load(): Row[] {
   if (rows) return rows;
-  try { rows = JSON.parse(gunzipSync(readFileSync(new URL("../../data/towns.gz", import.meta.url))).toString("utf8")) as Row[]; } catch (e) {
+  try { rows = JSON.parse(gunzipSync(readFileSync(new URL("../../data/towns.gz", import.meta.url))).toString("utf8")) as Row[]; rows.push(...EXTRA); } catch (e) {
     console.error(`No own towns file, so only the free name services are used: ${e}`);
     rows = [];
   }

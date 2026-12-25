@@ -1,18 +1,21 @@
 /** Chooses the airports and finds the roads to and from them. */
 import { travelMinutes } from "@vahro/core/engine/drive";
+import { boatMinutes, crossingMinutes } from "@vahro/core/engine/boat";
 import { airOf, airportsFor, airTime, SHORTEST_FLIGHT_KM } from "@vahro/core/engine/flight";
 import { haversineKm } from "@vahro/core/engine/geo";
 import type { Airport, Flight, Ground, Point, Route } from "@vahro/core/engine/types";
 import { AIRPORTS } from "@vahro/core/data/airports";
-import { roadRoute } from "./route";
+import { jettyName, wayTo } from "./boats";
 
 async function ground(a: Point, b: Point, keep: boolean): Promise<Ground> {
-  const route = await roadRoute(a, b, keep), straight = haversineKm([a.lat, a.lng], [b.lat, b.lng]);
+  const route = await wayTo(a, b, keep), straight = haversineKm([a.lat, a.lng], [b.lat, b.lng]);
   // The router puts an island on the nearest road it knows, which can be far away on another island.
   const start = route?.coords[0], end = route?.coords[route.coords.length - 1];
   const reached = start && end && haversineKm(start, [a.lat, a.lng]) < 8 && haversineKm(end, [b.lat, b.lng]) < 8;
-  if (route && reached) return { km: route.distanceKm, minutes: travelMinutes(route, "flight"), coords: route.coords };
-  return { km: straight, minutes: (straight / 25) * 60 + 60, coords: [[a.lat, a.lng], [b.lat, b.lng]], boat: true };
+  if (route && reached) return { km: route.distanceKm, minutes: travelMinutes(route, "flight"), coords: route.coords, parts: route.parts, boats: route.boats };
+  const line: [number, number][] = [[a.lat, a.lng], [b.lat, b.lng]];
+  const boat = { name: "", from: jettyName(line[0]), to: jettyName(line[1]), km: straight, minutes: boatMinutes(straight), atKm: 0, coords: line, own: true, rough: true };
+  return { km: straight, minutes: crossingMinutes(boat), coords: line, parts: [], boats: [boat] };
 }
 const point = (a: Airport): Point => ({ name: a.name, lat: a.lat, lng: a.lng });
 

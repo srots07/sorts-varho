@@ -29,7 +29,7 @@ export const MOST = 10_000_000;
 
 /** What money can be spent on, in the order of the cost list. */
 export const KINDS: [CostId, string][] = [
-  ["travel", "Fuel, charging or tickets"], ["toll", "Tolls"], ["parking", "Parking"], ["rent", "Vehicle rent"], ["transfer", "Airport taxi or ferry"], ["local", "Local taxi and bus"],
+  ["travel", "Fuel, charging or tickets"], ["toll", "Tolls"], ["parking", "Parking"], ["rent", "Vehicle rent"], ["transfer", "Airport taxi"], ["ferry", "Boat tickets"], ["local", "Local taxi and bus"],
   ["stay", "Hotel"], ["food", "Food"], ["entry", "Entry tickets"], ["fun", "Activities"], ["other", "Shopping and other"],
 ];
 

@@ -1,5 +1,6 @@
 import { estimateCost, RATES, travellers } from "./budget";
 import { clock, driveLeg, isSelfDrive } from "./drive";
+import { boatsBack } from "./boat";
 import { flightLeg } from "./flight";
 import { haversineKm } from "./geo";
 import type { Day, Flight, Item, Place, Plan, Route, Rule, Tier, TripInput } from "./types";
@@ -63,7 +64,7 @@ export function buildPlan(
   from: string, to: { name: string; lat: number; lng: number }, flight?: Flight,
 ): Plan {
   const pace = PACE[tier];
-  const back: Route = { ...route, coords: [...route.coords].reverse() };
+  const back: Route = { ...route, coords: [...route.coords].reverse(), boats: boatsBack(route.boats, route.distanceKm) };
   const goBack = (startMin: number) => (flight ? flightLeg(flight, input, startMin, to.name, from, true) : driveLeg(back, input, rules, startMin, to.name, from, true));
   const out = flight ? flightLeg(flight, input, toMin(input.startTime), from, to.name) : driveLeg(route, input, rules, toMin(input.startTime), from, to.name);
   // The return start is checked against the same gates, so 07:00 is safe by default.
@@ -158,7 +159,7 @@ export function buildPlan(
         const ev = input.mode === "ev";
         items.splice(at, 0, { start: items[at].start, type: ev ? "charge" : "fuel", title: ev ? `Leave ${to.name} fully charged` : `Fill up before leaving ${to.name}`, point: home });
       }
-      items.unshift({ start: items[0].start - 45, type: "breakfast", title: "Breakfast and hotel checkout", point: home });
+      if (i === 0 || items[0].start >= 300) items.unshift({ start: items[0].start - 45, type: "breakfast", title: "Breakfast and hotel checkout", point: home });
       push(i === 0 ? `${to.name} → ${from}` : `On the road to ${from}`, items);
     });
   }
@@ -166,7 +167,7 @@ export function buildPlan(
   const totalDays = schedule.length;
   const nights = totalDays - 1;
   const localTravelKm = localKm + Math.max(0, totalDays - 1) * 10;
-  const costs = estimateCost({ input, tier, days: totalDays, nights, oneWayKm: route.distanceKm, sightFees: fees, localKm: localTravelKm, flight });
+  const costs = estimateCost({ input, tier, days: totalDays, nights, oneWayKm: route.distanceKm, sightFees: fees, localKm: localTravelKm, flight, boats: flight ? [...(flight.toAirport.boats ?? []), ...(flight.toPlace.boats ?? [])] : route.boats });
   const total = costs.reduce((s, c) => s + c.amount, 0);
   if (input.seniors || input.children) warnings.push("Travelling with children or seniors: carry medicines, plan extra breaks and check altitude or activity limits.");
   if (input.mode === "bike" && route.distanceKm > 250) warnings.push("Long ride: wear full gear, rest every 90 minutes and avoid night riding.");

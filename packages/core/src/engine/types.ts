@@ -34,8 +34,21 @@ export interface TripInput {
 }
 
 export interface Airport { code: string; city: string; name: string; lat: number; lng: number; /** 3 metro city, 2 large, 1 medium, 0 small */ size: number }
-/** The way between a town and its airport, in the direction of the outward journey. `boat`: no road goes there. */
-export interface Ground { km: number; minutes: number; coords: LatLng[]; boat?: boolean }
+/** The way between a town and its airport, in the direction of the outward journey. `parts`: only the road, when there is a boat on the way. */
+export interface Ground { km: number; minutes: number; coords: LatLng[]; parts?: LatLng[][]; boats?: Boat[] }
+/** A stretch over water. `from` and `to` are the jetties. */
+export interface Boat {
+  name: string; from: string; to: string;
+  km: number;
+  minutes: number;
+  /** km from the start of the whole way */
+  atKm: number;
+  coords: LatLng[];
+  /** from our own list of boat lines, not from the route server */
+  own?: boolean;
+  /** no line on the map: drawn straight */
+  rough?: boolean;
+}
 export interface Flight {
   from: Airport;
   to: Airport;
@@ -61,6 +74,10 @@ export interface Route {
   turns?: Turn[];
   /** the main road numbers or names, in the order they come */
   roads?: string[];
+  /** the parts over water; `durationMin` is then only for the road */
+  boats?: Boat[];
+  /** only the road, in pieces, when there are boats */
+  parts?: LatLng[][];
 }
 
 export interface Place {
@@ -92,7 +109,7 @@ export interface Rule {
 
 export type ItemType =
   | "depart" | "drive" | "breakfast" | "lunch" | "dinner" | "tea" | "fuel" | "charge"
-  | "fly" | "land" | "sight" | "checkin" | "halt" | "arrive" | "wait" | "rest";
+  | "fly" | "land" | "boat" | "jetty" | "sight" | "checkin" | "halt" | "arrive" | "wait" | "rest";
 
 export interface Item {
   start: number; // minutes from midnight of the day
@@ -111,7 +128,7 @@ export interface Day {
   items: Item[];
 }
 
-export type CostId = "travel" | "toll" | "parking" | "rent" | "transfer" | "local" | "stay" | "food" | "entry" | "fun" | "other" | "reserve";
+export type CostId = "travel" | "toll" | "parking" | "rent" | "transfer" | "ferry" | "local" | "stay" | "food" | "entry" | "fun" | "other" | "reserve";
 export interface CostLine {
   id: CostId;
   label: string;

@@ -4,7 +4,7 @@ import { placeWithSpot } from "@vahro/core/data/myPlace";
 import { viaOf } from "@vahro/core/engine/routes";
 import type { LatLng } from "@vahro/core/engine/types";
 import { nameOf } from "../providers/geocode";
-import { roadRoute } from "../providers/route";
+import { wayTo } from "../providers/boats";
 
 const isPoint = (p: unknown): p is LatLng => Array.isArray(p) && p.length === 2 && p.every((n) => typeof n === "number" && Number.isFinite(n));
 /** Roughly India with its islands. */
@@ -16,10 +16,10 @@ export async function directions(req: Request) {
   if (!isPoint(from) || !isPoint(to)) return fail("Position missing");
   if (!nearIndia(from) || !nearIndia(to)) return fail("Directions work only inside India.");
   try {
-    const r = await roadRoute({ name: "", lat: from[0], lng: from[1] }, { name: "", lat: to[0], lng: to[1] }, false, viaOf(via),
+    const r = await wayTo({ name: "", lat: from[0], lng: from[1] }, { name: "", lat: to[0], lng: to[1] }, false, viaOf(via),
       typeof heading === "number" && heading >= 0 && heading <= 360 ? heading : undefined);
     if (!r) return fail("There is no road from here.");
-    return Response.json({ distanceKm: r.distanceKm, coords: r.fine ?? r.coords, turns: r.turns ?? [] } satisfies Directions);
+    return Response.json({ distanceKm: r.distanceKm, coords: r.fine ?? r.coords, turns: r.turns ?? [], parts: r.parts, boats: r.boats } satisfies Directions);
   } catch {
     return fail("The route service is busy. Please try again in a moment.", 503);
   }

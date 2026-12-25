@@ -11,6 +11,7 @@ export interface Turn {
   round?: boolean;
 }
 export interface Step {
+  mode?: string; duration?: number; geometry?: { coordinates: [number, number][] };
   distance: number; name?: string; ref?: string; destinations?: string;
   maneuver: { type: string; modifier?: string; exit?: number; location: [number, number] };
 }
@@ -40,6 +41,7 @@ export function mainRoads(steps: Step[], most = 4): string[] {
   const km = new Map<string, number>();
   let all = 0;
   for (const s of steps) {
+    if (s.mode === "ferry") continue;
     const ref = s.ref?.split(";").map((r) => r.trim()).find((r) => /^[A-Z]/.test(r)); // some roads carry only a bare number
     const road = ref?.replace(/^([A-Z]+)\s*(\d)/, "$1 $2") || s.name;
     all += s.distance;
@@ -57,7 +59,7 @@ export function turnsOf(steps: Step[]): Turn[] {
     const round = /^(roundabout|rotary)$/.test(type);
     const road = round ? steps[i + 1] ?? s : s; // the road after the roundabout is on the next step
     const name = road.name || road.ref?.split(";")[0] || "", to = s.destinations?.split(":").pop()?.split(",")[0].trim();
-    const text = wording(s.maneuver, `${name ? ` ${type === "depart" ? "on" : "onto"} ${name}` : ""}${to ? ` towards ${to}` : ""}`);
+    const text = s.mode === "ferry" && steps[i - 1]?.mode !== "ferry" ? `Take the boat${s.name ? `: ${s.name}` : ""}` : wording(s.maneuver, `${name ? ` ${type === "depart" ? "on" : "onto"} ${name}` : ""}${to ? ` towards ${to}` : ""}`);
     return text ? [{ km, point: [location[1], location[0]] as LatLng, text, angle: ANGLE[modifier] ?? 0, ...(round && { round }) }] : [];
   });
 }

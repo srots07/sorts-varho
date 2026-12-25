@@ -9,7 +9,7 @@ import { Icon } from "../login/marks";
 import { hours } from "./RoutePicker";
 import styles from "./routes.module.css";
 
-const DO: Record<string, string> = { depart: "Start", wait: "Board here", fly: "Fly", land: "Get down here", drive: "Go by road", lunch: "Eat", arrive: "Reach" };
+const DO: Record<string, string> = { depart: "Start", wait: "Board here", fly: "Fly", boat: "By boat", jetty: "Get down here", land: "Get down here", drive: "Go by road", lunch: "Eat", arrive: "Reach" };
 
 /** The whole way by air, step by step: where to start, which airport to board at, where to get down and how to go on. */
 export default function FlightCard({ data, flight, plan, busy, onAir }: { data: TripData; flight: Flight; plan: Plan; busy: boolean; onAir: (codes: string) => void }) {
@@ -49,9 +49,9 @@ export default function FlightCard({ data, flight, plan, busy, onAir }: { data: 
               <i style={{ color: colour }}><Icon path={path} size={17} /></i>
               <time>{time12(s.start)}{(n === 0 || s.date !== steps[n - 1].date) && <small>{shortDay(s.date)}</small>}</time>
               <div>
-                <b>{DO[s.type] && `${DO[s.type]}: `}{s.title.replace(/^(Start from|Reach|Get down at|Fly) /, "")}</b>
+                <b>{DO[s.type] && `${s.type === "wait" && !s.title.endsWith(")") ? "Board the boat here" : DO[s.type]}: `}{s.title.replace(/^(Start from|Reach|Get down at|Fly|Boat from) /, "")}</b>
                 {s.note && <p>{s.note}</p>}
-                {s.point && (s.type === "wait" || s.type === "arrive") && <a href={mapsLink(...s.point)} target="_blank" rel="noreferrer">Directions</a>}
+                {s.point && (s.type === "wait" || s.type === "jetty" || s.type === "arrive") && <a href={mapsLink(...s.point)} target="_blank" rel="noreferrer">Directions</a>}
               </div>
             </li>
           );

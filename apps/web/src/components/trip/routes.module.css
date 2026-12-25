@@ -20,6 +20,7 @@
 .time { padding: 4px 10px; border: 2px solid #fff; border-radius: 99px; background: #5d6b7e; color: #fff; font: 700 12px Montserrat, sans-serif; cursor: pointer; box-shadow: 0 2px 8px rgba(0, 0, 0, .3); white-space: nowrap; }
 .time[aria-pressed="true"] { background: #1a63f0; }
 .airport { z-index: 2; display: flex; align-items: center; gap: 4px; padding: 4px 9px; border: 2px solid #fff; border-radius: 99px; background: #0277bd; color: #fff; font: 700 12px Montserrat, sans-serif; box-shadow: 0 2px 8px rgba(0, 0, 0, .3); }
+.jetty { background: #00796b; }
 .ways { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
 .ways button { padding: 6px 14px; border-radius: 99px; font-size: 13px; }
 .ways button[aria-pressed="true"] { background: #0277bd; border-color: #0277bd; color: #fff; }

@@ -17,7 +17,7 @@ const unfinished = new Map<string, { at: number; list: Option[] }>();
 
 /** `keep` is false when the trip starts where a visitor is now: that is never saved. */
 export async function routeOptions(a: Point, b: Point, keep = true): Promise<Option[]> {
-  const id = `options7 ${[a, b].map((p) => `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`).join(" ")}`;
+  const id = `options9 ${[a, b].map((p) => `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`).join(" ")}`;
   const saved = await readCache<Option[]>(id, 30 * 24 * HOUR);
   if (saved) return saved;
   const recent = unfinished.get(id);

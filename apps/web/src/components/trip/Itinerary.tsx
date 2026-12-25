@@ -57,7 +57,7 @@ export default function Itinerary({ data, poi, plan, onTier, tab, onTab, budget,
         ))}
       </div>
 
-      {data.flight ? (["toAirport", "toPlace"] as const).filter((leg) => !data.flight![leg].boat).map((leg) => (
+      {data.flight ? (["toAirport", "toPlace"] as const).map((leg) => (
         <button type="button" key={leg} className={styles.startTrip} onClick={() => onLive(leg)}><Icon path="M3 11l18-8-8 18-2-8z" size={19} /> {leg === "toAirport" ? `${data.from.name} → ${data.flight!.from.code} airport` : `${data.flight!.to.code} airport → ${data.to.name}`} <small>live road map</small></button>
       )) : <button type="button" className={styles.startTrip} onClick={() => onLive()}><Icon path="M3 11l18-8-8 18-2-8z" size={19} /> Start Trip <small>live road map</small></button>}
 

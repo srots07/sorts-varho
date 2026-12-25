@@ -11,7 +11,7 @@ import { districtWarnings } from "../providers/imd";
 import { osmSights } from "../providers/overpass";
 import { alertsFor } from "../providers/sachet";
 import { planFlight } from "../providers/flight";
-import { roadRoute } from "../providers/route";
+import { wayTo } from "../providers/boats";
 import { forecast } from "../providers/weather";
 import { parseInput } from "@vahro/core/validate";
 
@@ -43,7 +43,7 @@ export async function planTrip(req: Request) {
       const found = await planFlight(from, to, input.air, keep);
       if (typeof found === "string") return fail(found);
       ({ flight, route } = found);
-    } else route = await roadRoute(from, to, keep, viaOf(input.via));
+    } else route = await wayTo(from, to, keep, viaOf(input.via));
     const island = [from.state, to.state].some((s) => s === "Lakshadweep" || s?.startsWith("Andaman"));
     if (!route || (!flight && island && from.state !== to.state)) {
       return fail(`There is no road route from ${from.name} to ${to.name}. Choose “Flight” as the transport to plan it by air.`);
@@ -74,7 +74,7 @@ export async function planTrip(req: Request) {
 
     return Response.json({
       input, from, to, plans, rules, notes,
-      route: { distanceKm: route.distanceKm, coords: route.coords }, flight,
+      route: { distanceKm: route.distanceKm, coords: route.coords, parts: route.parts, boats: route.boats }, flight,
       places,
       weather, air, warnings, alerts: alertsFor(to, route.coords, input.startDate, lastDay),
       season: {

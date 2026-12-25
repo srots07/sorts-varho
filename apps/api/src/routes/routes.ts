@@ -7,6 +7,7 @@ import { isSelfDrive, travelMinutes } from "@vahro/core/engine/drive";
 import { viaOf, viaText } from "@vahro/core/engine/routes";
 import type { TripInput } from "@vahro/core/engine/types";
 import { parseInput } from "@vahro/core/validate";
+import { wayTo } from "../providers/boats";
 import { roadRoute } from "../providers/route";
 import { routeOptions, type Option } from "../providers/routeOptions";
 import { locate } from "./plan";
@@ -21,6 +22,8 @@ export async function findRoutes(req: Request) {
     const from = await locate(input.from), to = await locate(input.to);
     if (!from || !to) return fail("Place not found.");
     const keep = !spotOf(input.from) && !spotOf(input.to);
+    // Where only a boat goes there are no other roads to compare.
+    if ((await wayTo(from, to, keep))?.boats?.some((b) => b.own)) return Response.json({ routes: [] });
     const options = [...await routeOptions(from, to, keep)];
     const chosen = viaOf(input.via);
     // A shared or older link can hold a road that is not in today's list.
@@ -31,10 +34,10 @@ export async function findRoutes(req: Request) {
     const month = Number(input.startDate.slice(5, 7));
     const minutes = options.map((o) => travelMinutes(o.route, input.mode)), kms = options.map((o) => o.route.distanceKm);
     const routes = options.map(({ via, name, middle, route }, i): RouteChoice => ({
-      via: via ? viaText(via) : "", name, middle, coords: route.coords, roads: route.roads ?? [],
+      via: via ? viaText(via) : "", name, middle, coords: route.coords, parts: route.parts, boats: route.boats, roads: route.roads ?? [],
       distanceKm: route.distanceKm, minutes: minutes[i],
-      cost: estimateCost({ input, tier: "balanced", days: 1, nights: 0, oneWayKm: route.distanceKm, sightFees: 0, localKm: 0 })
-        .filter((c) => c.id === "travel" || c.id === "toll").reduce((s, c) => s + c.amount, 0),
+      cost: estimateCost({ input, tier: "balanced", days: 1, nights: 0, oneWayKm: route.distanceKm, sightFees: 0, localKm: 0, boats: route.boats })
+        .filter((c) => ["travel", "toll", "ferry"].includes(c.id)).reduce((s, c) => s + c.amount, 0),
       fastest: options.length > 1 && minutes[i] === Math.min(...minutes), shortest: options.length > 1 && kms[i] === Math.min(...kms),
       rules: rulesFor(route.coords, undefined, month).map((r) => r.title),
     }));

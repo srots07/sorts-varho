@@ -6,7 +6,7 @@ export function airLeg(data: TripData, plan: Plan, leg: "toAirport" | "toPlace")
   const { from, to, ...legs } = data.flight!, road = legs[leg];
   const at = (a: typeof from) => ({ ...data.from, name: `${a.city} airport (${a.code})`, lat: a.lat, lng: a.lng });
   return {
-    data: { ...data, ...(leg === "toAirport" ? { to: at(from) } : { from: at(to) }), route: { distanceKm: road.km, coords: road.coords } },
+    data: { ...data, ...(leg === "toAirport" ? { to: at(from) } : { from: at(to) }), route: { distanceKm: road.km, coords: road.coords, parts: road.parts, boats: road.boats } },
     plan: { ...plan, driveHours: (road.minutes * 2) / 60 },
   };
 }

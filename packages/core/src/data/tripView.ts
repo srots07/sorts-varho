@@ -30,13 +30,14 @@ const BED = pathOf("hotel");
 const CUP = "M5 8h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z M16 10h2a2 2 0 0 1 0 4h-2 M8 5V3 M12 5V3 M4 21h13";
 const CLOCK = "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 7v5l3 2";
 /** Icon and colour of each kind of stop. */
+export const BOAT = "M4 14h16l-2.500 5h-11z M12 3v11 M12 4l6 7h-6 M3 21.500h18";
 export const PLANE = "M10.500 13.500L3 11l1.500-1.500 7 .5L16 5.500c1-1 3-1.500 3.500-1s0 2.500-1 3.500L14 12.500l.5 7L13 21z M10.500 13.500L7 17l-3-.5 M10.500 13.500l3 7";
 export const LOOK: Record<ItemType, [string, string]> = {
   depart: [CAR, "#0f7a55"], drive: [CAR, "#0f7a55"], arrive: ["M12 21s-6-5.500-6-11a6 6 0 0 1 12 0c0 5.500-6 11-6 11z", "#dc2626"],
   breakfast: [CUP, "#16a34a"], tea: [CUP, "#b45309"], lunch: [pathOf("food"), "#dc2626"], dinner: [pathOf("food"), "#dc2626"],
   fuel: [pathOf("fuel"), "#e8710a"], charge: [pathOf("ev"), "#1877f2"], sight: [pathOf("sight"), "#0f7a55"],
   checkin: [BED, "#8e24aa"], halt: [BED, "#8e24aa"], rest: [BED, "#8e24aa"], wait: [CLOCK, "#b45309"],
-  fly: [PLANE, "#0277bd"], land: [PLANE, "#0277bd"],
+  fly: [PLANE, "#0277bd"], land: [PLANE, "#0277bd"], boat: [BOAT, "#00796b"], jetty: [BOAT, "#00796b"],
 };
 const NEEDS: Partial<Record<ItemType, PoiKind>> = { breakfast: "food", lunch: "food", tea: "food", dinner: "food", fuel: "fuel", charge: "ev" };
 

@@ -35,7 +35,13 @@ export function addAir(map: MapLibre.Map, line: [number, number][]) {
   map.addSource("air", { type: "geojson", data: shape([line]) });
   map.addLayer({ id: "air-line", type: "line", source: "air", paint: { "line-color": "#0277bd", "line-width": 3.5, "line-dasharray": [2, 1.6] } });
 }
-export function setLines(map: MapLibre.Map, id: "route" | "others", lines: [number, number][][]) {
+/** Boats, as a dashed line over the water. */
+export function addBoats(map: MapLibre.Map, lines: [number, number][][]) {
+  if (map.getSource("boats")) return;
+  map.addSource("boats", { type: "geojson", data: shape(lines) });
+  map.addLayer({ id: "boats-line", type: "line", source: "boats", paint: { "line-color": "#00796b", "line-width": 4, "line-dasharray": [1.6, 1.2] } });
+}
+export function setLines(map: MapLibre.Map, id: "route" | "others" | "boats", lines: [number, number][][]) {
   (map.getSource(id) as MapLibre.GeoJSONSource | undefined)?.setData(shape(lines));
 }
 

@@ -1,5 +1,5 @@
 "use client";
-import { KINDS, mapPoints, mapsLink, PLANE, type MapKind as Kind } from "@vahro/core/data/tripView";
+import { KINDS, mapPoints, mapsLink, PLANE, BOAT, type MapKind as Kind } from "@vahro/core/data/tripView";
 import type { PoiState, TripData } from "@vahro/core/api";
 import type { LatLng, Plan } from "@vahro/core/engine/types";
 import type * as MapLibre from "maplibre-gl";
@@ -7,7 +7,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../login/marks";
 import FlightCard from "./FlightCard";
 import RoutePicker, { hours, routeName } from "./RoutePicker";
-import { addAir, addOthers, addRoute, loadMap, noBorders, setLines, STREETS, toBounds } from "./mapBase";
+import BoatCard from "./BoatCard";
+import { addAir, addBoats, addOthers, addRoute, loadMap, noBorders, setLines, STREETS, toBounds } from "./mapBase";
 import type { useRoutes } from "@/lib/useRoutes";
 import routeStyles from "./routes.module.css";
 import styles from "./trip.module.css";
@@ -54,9 +55,11 @@ export default function PlanMap({ data, plan, poi, routes, busy, onUse, onAir, o
   const [shown, setShown] = useState(final); // the road being looked at
   useEffect(() => setShown(final), [data, final]);
   const look = routes.list.find((r) => r.via === shown);
-  const line = look?.coords ?? data.route.coords;
-  const lines = useRef({ line, others: [] as LatLng[][] });
-  lines.current = { line, others: routes.list.filter((r) => r !== look && routes.list.length > 1).map((r) => r.coords) };
+  const f = data.flight;
+  const line = f ? [f.toAirport, f.toPlace].flatMap((g) => g.parts ?? [g.coords]) : look ? look.parts ?? [look.coords] : data.route.parts ?? [data.route.coords];
+  const boats = (f ? [f.toAirport, f.toPlace].flatMap((g) => g.boats ?? []) : look ? look.boats : data.route.boats) ?? [];
+  const lines = useRef({ line, boats, others: [] as LatLng[][] });
+  lines.current = { line, boats, others: routes.list.filter((r) => r !== look && routes.list.length > 1).map((r) => r.coords) };
 
   const points = useMemo(() => mapPoints(data, poi.pois), [data, poi.pois]);
 
@@ -91,10 +94,10 @@ export default function PlanMap({ data, plan, poi, routes, busy, onUse, onAir, o
       m.addControl(new ml.NavigationControl({ showCompass: false }), "top-left");
       m.addControl(new ml.ScaleControl({ unit: "metric" }), "bottom-left");
       m.on("style.load", () => { 
-        const f = data.flight;
         if (f) addAir(m, [[f.from.lat, f.from.lng], [f.to.lat, f.to.lng]]);
         addOthers(m, lines.current.others);
-        addRoute(m, f ? [f.toAirport.coords, f.toPlace.coords] : [lines.current.line]);
+        addRoute(m, lines.current.line);
+        addBoats(m, lines.current.boats.map((b) => b.coords));
       });
 
       live.setStyle(STYLES[currentBase.current], { transformStyle: noBorders });
@@ -134,8 +137,9 @@ export default function PlanMap({ data, plan, poi, routes, busy, onUse, onAir, o
   // The other roads in grey, the one being looked at in blue, and a pressable time on each.
   useEffect(() => {
     if (!map || !routes.list.length) return;
-    const { line, others } = lines.current;
-    setLines(map.map, "route", [line]);
+    const { line, others, boats } = lines.current;
+    setLines(map.map, "route", line);
+    setLines(map.map, "boats", boats.map((b) => b.coords));
     setLines(map.map, "others", others);
     if (routes.list.length < 2) return;
     const labels = routes.list.map((r) => {
@@ -151,6 +155,19 @@ export default function PlanMap({ data, plan, poi, routes, busy, onUse, onAir, o
     });
     return () => labels.forEach((l) => l.remove());
   }, [map, routes.list, shown]);
+
+  // The two jetties of every boat.
+  useEffect(() => {
+    if (!map) return;
+    const pins = lines.current.boats.flatMap((b) => [[b.coords[0], b.from], [b.coords[b.coords.length - 1], b.to]] as const).map(([at, name]) => {
+      const pin = document.createElement("div");
+      pin.className = `${routeStyles.airport} ${routeStyles.jetty}`;
+      pin.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${BOAT}"/></svg>`;
+      pin.append(name);
+      return new map.ml.Marker({ element: pin }).setLngLat([at[1], at[0]]).addTo(map.map);
+    });
+    return () => pins.forEach((p) => p.remove());
+  }, [map, shown, routes.list]);
 
   // Once the roads are known, make room for all of them.
   useEffect(() => {
@@ -233,6 +250,7 @@ export default function PlanMap({ data, plan, poi, routes, busy, onUse, onAir, o
         ))}
       </div>
       {data.flight && <FlightCard data={data} flight={data.flight} plan={plan} busy={busy} onAir={onAir} />}
+      <BoatCard boats={boats} />
       <RoutePicker routes={routes} final={final} shown={shown} onShow={setShown} onUse={onUse} onRetry={routes.retry} busy={busy} />
       <div className={styles.mapBox}>
         <div ref={el} className={styles.map} role="application" aria-label={`Map of the route from ${data.from.name} to ${data.to.name}`} />
