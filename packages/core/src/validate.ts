@@ -1,7 +1,8 @@
+import { airOf } from "./engine/flight";
 import { viaOf, viaText } from "./engine/routes";
 import type { TripInput } from "./engine/types";
 
-const MODES = ["car", "bike", "ev", "rental", "govt_bus", "private_bus", "train"] as const;
+const MODES = ["car", "bike", "ev", "rental", "govt_bus", "private_bus", "train", "flight"] as const;
 const FUELS = ["petrol", "diesel", "cng", "ev"] as const;
 
 const NAMES: Record<string, string> = {
@@ -49,6 +50,8 @@ export function parseInput(body: unknown): TripInput {
   };
   const via = viaOf(b.via);
   if (via) input.via = viaText(via);
+  const air = airOf(b.air);
+  if (air) input.air = air.join("-");
   if (input.men + input.women + input.seniors < 1) throw new Error("At least one adult must travel.");
   return input;
 }

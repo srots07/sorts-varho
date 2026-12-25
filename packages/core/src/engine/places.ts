@@ -13,11 +13,14 @@ export async function loadPlaces(
 ): Promise<void> {
   const stops = trip.plans[1].schedule.flatMap((d) => d.items)
     .filter((i) => ["breakfast", "lunch", "tea"].includes(i.type) && (i.km ?? 0) > 0).map((i) => i.point);
+  // By air there is only the road after the flight to look along; its start is an airport, not home.
+  const coords = trip.flight?.toPlace.coords ?? trip.route.coords;
   let pois = before, failed = 0, limited = false;
   show({ loading: true, pois, failed });
   await Promise.all(["destination", "route"].map(async (part) => {
     try {
-      const got = await ask({ coords: trip.route.coords, stops, part });
+      const got = await ask({ coords, stops, part });
+      if (trip.flight) got.pois = got.pois.filter((p) => p.where !== "start");
       failed += got.failed;
       limited ||= !!got.limited;
       // Destination places win when both parts have the same one.

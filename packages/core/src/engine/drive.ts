@@ -15,7 +15,7 @@ const NEARLY_THERE_MIN = 40;
  * with the hours those drives usually take.
  */
 const SLOWDOWN: Record<TripInput["mode"], number> = {
-  car: 1.35, ev: 1.35, rental: 1.35, bike: 1.4, govt_bus: 1.55, private_bus: 1.45, train: 1.25,
+  car: 1.35, ev: 1.35, rental: 1.35, bike: 1.4, govt_bus: 1.55, private_bus: 1.45, train: 1.25, flight: 1.35, // for a flight: the road to and from the airport
 };
 /** Added for a road that winds all the way; a train does not take the hill road. */
 const WINDING = 1.8;
@@ -37,6 +37,16 @@ export const clock = (min: number) => {
   const m = ((Math.round(min) % 1440) + 1440) % 1440;
   return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 };
+
+/** Items counted from the first midnight, as one list a day. */
+export function splitDays(items: Item[], end: number): LegDay[] {
+  const days: LegDay[] = Array.from({ length: Math.floor(end / DAY) + 1 }, (_, n) => {
+    const list = items.filter((i) => Math.floor(i.start / DAY) === n).map((i) => ({ ...i, start: i.start - n * DAY }));
+    return { items: list.length ? list : [{ start: 0, type: "drive", title: "On the road" }] };
+  });
+  days[days.length - 1].arrivedAt = end % DAY;
+  return days;
+}
 
 /**
  * Walks a route minute by minute and adds meals, breaks, refuelling,
@@ -139,11 +149,7 @@ export function driveLeg(
 
   km = route.distanceKm;
   add("arrive", `Reach ${to}`, 0);
-  const days: LegDay[] = Array.from({ length: Math.floor(now / DAY) + 1 }, (_, n) => {
-    const list = items.filter((i) => Math.floor(i.start / DAY) === n).map((i) => ({ ...i, start: i.start - n * DAY }));
-    return { items: list.length ? list : [{ start: 0, type: "drive", title: "On the road" }] };
-  });
-  days[days.length - 1].arrivedAt = now % DAY;
+  const days = splitDays(items, now);
 
   if (self && driveMin > 6 * 60) warnings.push(`${from} to ${to} is about ${Math.round(driveMin / 60)} hours of driving. Share the driving or add a night halt.`);
   if (!self) warnings.push("Bus and train times here are estimates from road time, not a timetable. Check the official booking site.");

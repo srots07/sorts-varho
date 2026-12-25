@@ -1,4 +1,5 @@
 import { VEHICLE } from "@vahro/core/data/vehicles";
+import { airOf } from "@vahro/core/engine/flight";
 import { viaOf } from "@vahro/core/engine/routes";
 import { isDate } from "@vahro/core/validate";
 import { DEFAULTS, MODE_NAMES, nextWeek } from "@vahro/core/data/tripForm";
@@ -24,5 +25,7 @@ export function tripFromQuery(query: string): TripInput | null {
   if (!(trip.fuel in VEHICLE)) trip.fuel = DEFAULTS.fuel;
   const via = q.get("via");
   if (via && viaOf(via)) trip.via = via;
+  const air = airOf(q.get("air"));
+  if (air) trip.air = air.join("-");
   return trip;
 }

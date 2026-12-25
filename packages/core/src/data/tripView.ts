@@ -30,11 +30,13 @@ const BED = pathOf("hotel");
 const CUP = "M5 8h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z M16 10h2a2 2 0 0 1 0 4h-2 M8 5V3 M12 5V3 M4 21h13";
 const CLOCK = "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 7v5l3 2";
 /** Icon and colour of each kind of stop. */
+export const PLANE = "M10.500 13.500L3 11l1.500-1.500 7 .5L16 5.500c1-1 3-1.500 3.500-1s0 2.500-1 3.500L14 12.500l.5 7L13 21z M10.500 13.500L7 17l-3-.5 M10.500 13.500l3 7";
 export const LOOK: Record<ItemType, [string, string]> = {
   depart: [CAR, "#0f7a55"], drive: [CAR, "#0f7a55"], arrive: ["M12 21s-6-5.500-6-11a6 6 0 0 1 12 0c0 5.500-6 11-6 11z", "#dc2626"],
   breakfast: [CUP, "#16a34a"], tea: [CUP, "#b45309"], lunch: [pathOf("food"), "#dc2626"], dinner: [pathOf("food"), "#dc2626"],
   fuel: [pathOf("fuel"), "#e8710a"], charge: [pathOf("ev"), "#1877f2"], sight: [pathOf("sight"), "#0f7a55"],
   checkin: [BED, "#8e24aa"], halt: [BED, "#8e24aa"], rest: [BED, "#8e24aa"], wait: [CLOCK, "#b45309"],
+  fly: [PLANE, "#0277bd"], land: [PLANE, "#0277bd"],
 };
 const NEEDS: Partial<Record<ItemType, PoiKind>> = { breakfast: "food", lunch: "food", tea: "food", dinner: "food", fuel: "fuel", charge: "ev" };
 
@@ -57,7 +59,7 @@ export function moreSights(data: TripData, pois: Poi[]): { near: Poi[]; way: Poi
   const known = (p: Poi) => Number(p.detail.includes("well known")), km = (p: Poi) => haversineKm([data.to.lat, data.to.lng], [p.lat, p.lng]);
   return { near: extra.filter((p) => p.where === "destination").sort((a, b) => known(b) - known(a) || km(a) - km(b)), way: extra.filter((p) => p.where === "route").sort((a, b) => a.atKm! - b.atKm!) };
 }
-export const wayText = (p: Poi, data: TripData) => `${p.detail} · ${Math.round(p.atKm!)} km from ${data.from.name} · ${p.offKm! < 1 ? "beside the road" : `about ${Math.round(p.offKm!)} km off the road`}`;
+export const wayText = (p: Poi, data: TripData) => `${p.detail} · ${Math.round(p.atKm!)} km from ${data.flight ? `${data.flight.to.city} airport` : data.from.name} · ${p.offKm! < 1 ? "beside the road" : `about ${Math.round(p.offKm!)} km off the road`}`;
 export const SIGHTS_NOTE = "From OpenStreetMap, not checked by our team. Check opening days, and that the road to the place is open, before you turn off.";
 export interface MapPoint { kind: MapKind; lat: number; lng: number; name: string; /** not in the plan, so it gives way to other markers */ more?: boolean }
 export function mapPoints(data: TripData, pois: Poi[]): MapPoint[] {
@@ -103,6 +105,8 @@ export const time12 = (minutes: number) => {
 };
 
 export const mapsLink = (lat: number, lng: number) => `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+/** Flights on that day, on a site that compares airlines. */
+export const flightLink = (from: string, to: string, date: string) => `https://www.google.com/travel/flights?q=${encodeURIComponent(`Flights from ${from} to ${to} on ${date} one way`)}`;
 export const searchLink = (what: string) => `https://www.google.com/search?q=${encodeURIComponent(what)}`;
 
 /** Where to see real room prices, with the first stay's dates and the travellers filled in where the site allows it. */

@@ -155,7 +155,7 @@ export default function LiveTrip({ data, poi, plan, onClose }: { data: TripData;
       m.addControl(new ml.NavigationControl({ showCompass: false }), "bottom-left");
       m.on("dragstart", () => setFollow(false));
       m.on("style.load", () => {
-        addRoute(m, data.route.coords);
+        addRoute(m, [data.route.coords]);
         m.addSource("done", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
         m.addLayer({ id: "done", type: "line", source: "done", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#8a97a8", "line-width": 5 } });
         setMap({ ml, map: m });

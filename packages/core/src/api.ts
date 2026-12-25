@@ -3,7 +3,7 @@ import type { Plug } from "./data/ev";
 import type { Terrain } from "./data/destinations";
 import type { StateInfo } from "./data/states";
 import type { Turn } from "./engine/turns";
-import type { LatLng, Place, Plan, Rule, TripInput } from "./engine/types";
+import type { Flight, LatLng, Place, Plan, Rule, TripInput } from "./engine/types";
 
 export type PoiKind = "sight" | "fuel" | "ev" | "food" | "toilet" | "hotel" | "hospital" | "police" | "train" | "bus" | "busstop" | "airport" | "ferry";
 export interface Poi { id: string; kind: PoiKind; name: string; lat: number; lng: number; detail: string; where: "route" | "destination" | "start"; /** page about this place, when its source has one */ url?: string; /** sights on the way only: road distance from the start and distance off the road */ atKm?: number; offKm?: number; /** EV chargers only: what the map says about each connector */ plugs?: { plug: Plug | null; kw?: number }[] }
@@ -23,7 +23,9 @@ export interface TripData {
   plans: Plan[];
   rules: Rule[];
   notes: string[];
+  /** for a flight only the roads to and from the airports */
   route: { distanceKm: number; coords: LatLng[] };
+  flight?: Flight;
   places: Place[];
   weather: { date: string; max: number; min: number; rain: number }[];
   air: AirQuality | null;

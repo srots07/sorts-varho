@@ -4,12 +4,13 @@ import { rulesFor } from "@vahro/core/data/rules";
 import { viaOf } from "@vahro/core/engine/routes";
 import { STATES } from "@vahro/core/data/states";
 import { addDays, buildPlans } from "@vahro/core/engine/plan";
-import type { Point, TripInput } from "@vahro/core/engine/types";
+import type { Flight, Point, Route, TripInput } from "@vahro/core/engine/types";
 import { airQuality } from "../providers/airQuality";
 import { geocode } from "../providers/geocode";
 import { districtWarnings } from "../providers/imd";
 import { osmSights } from "../providers/overpass";
 import { alertsFor } from "../providers/sachet";
+import { planFlight } from "../providers/flight";
 import { roadRoute } from "../providers/route";
 import { forecast } from "../providers/weather";
 import { parseInput } from "@vahro/core/validate";
@@ -36,10 +37,16 @@ export async function planTrip(req: Request) {
     if (!from) return fail(`Could not find "${input.from}" in India.`);
     if (!to) return fail(`Could not find "${input.to}" in India.`);
 
-    const route = await roadRoute(from, to, !spotOf(input.from) && !spotOf(input.to), viaOf(input.via));
+    const keep = !spotOf(input.from) && !spotOf(input.to);
+    let flight: Flight | undefined, route: Route | null;
+    if (input.mode === "flight") {
+      const found = await planFlight(from, to, input.air, keep);
+      if (typeof found === "string") return fail(found);
+      ({ flight, route } = found);
+    } else route = await roadRoute(from, to, keep, viaOf(input.via));
     const island = [from.state, to.state].some((s) => s === "Lakshadweep" || s?.startsWith("Andaman"));
-    if (!route || (island && from.state !== to.state)) {
-      return fail(`There is no road route from ${from.name} to ${to.name}. Island trips need a flight or ferry: book that leg first, then plan your trip from the arrival town.`);
+    if (!route || (!flight && island && from.state !== to.state)) {
+      return fail(`There is no road route from ${from.name} to ${to.name}. Choose “Flight” as the transport to plan it by air.`);
     }
     if (route.distanceKm < 1) return fail("Start and destination are the same place.");
 
@@ -57,7 +64,7 @@ export async function planTrip(req: Request) {
 
     const month = Number(input.startDate.slice(5, 7));
     const rules = rulesFor(route.coords, to.state, month);
-    const plans = buildPlans(input, route, places, rules, from.name, to);
+    const plans = buildPlans(input, route, places, rules, from.name, to, flight);
     const zone = known?.zone ?? "plains";
     const rating = ZONE_MONTHS[zone][month - 1];
     const longest = Math.max(...plans.map((p) => p.days));
@@ -67,7 +74,7 @@ export async function planTrip(req: Request) {
 
     return Response.json({
       input, from, to, plans, rules, notes,
-      route: { distanceKm: route.distanceKm, coords: route.coords },
+      route: { distanceKm: route.distanceKm, coords: route.coords }, flight,
       places,
       weather, air, warnings, alerts: alertsFor(to, route.coords, input.startDate, lastDay),
       season: {

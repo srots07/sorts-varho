@@ -1,7 +1,7 @@
 import type { PoiState, TripData } from "@vahro/core/api";
 import { adventuresFor } from "@vahro/core/data/adventures";
 import { MODE_NAMES } from "@vahro/core/data/tripForm";
-import { pathOf, RATING, rupees, shortDay, ALERT_COLOURS, alertTitle, warningLines, weekday } from "@vahro/core/data/tripView";
+import { pathOf, PLANE, RATING, rupees, shortDay, ALERT_COLOURS, alertTitle, warningLines, weekday } from "@vahro/core/data/tripView";
 import type { Plan } from "@vahro/core/engine/types";
 import { Icon } from "../login/marks";
 import type { Section } from "./Sections";
@@ -24,11 +24,12 @@ export default function Side({ data, plan, onBudget, onSafety }: { data: TripDat
   const adults = men + women + seniors;
   const drives = ["car", "bike", "ev", "rental"].includes(mode);
   const rows: [string, string, string][] = [
-    ["M5 21L9 3 M19 21L15 3 M12 5v2 M12 11v2 M12 17v2", "Total Distance", `${plan.totalKm} km`],
-    ["M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 7v5l3 2", "Time on the Road", `~ ${Math.floor(plan.driveHours)} h ${Math.round((plan.driveHours % 1) * 60)} m`],
+    ["M5 21L9 3 M19 21L15 3 M12 5v2 M12 11v2 M12 17v2", data.flight ? "By Road" : "Total Distance", `${plan.totalKm} km`],
+    ...(data.flight ? [[PLANE, "By Air (both ways)", `${Math.round(data.flight.airKm * 2)} km`] as [string, string, string]] : []),
+    ["M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 7v5l3 2", data.flight ? "Time Travelling" : "Time on the Road", `~ ${Math.floor(plan.driveHours)} h ${Math.round((plan.driveHours % 1) * 60)} m`],
     ["M3 19V6 M3 15h18v4 M21 15v-3a3 3 0 0 0-3-3h-7v6", "Total Nights", `${plan.nights}`],
     ["M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7z M3 20c0-4 3-6 6-6s6 2 6 6 M16 11a3 3 0 0 0 0-6 M17 14c2.500.500 4 2.500 4 6", "Travellers", `${adults + children} (${adults}A${children ? ` + ${children}C` : ""})`],
-    ["M4 17v-5l2-5h12l2 5v5z M4 12h16 M7 20v-3 M17 20v-3", "Transport", drives && mode !== "ev" ? `${MODE_NAMES[mode]} (${fuel === "cng" ? "CNG" : fuel[0].toUpperCase() + fuel.slice(1)})` : MODE_NAMES[mode]],
+    [data.flight ? PLANE : "M4 17v-5l2-5h12l2 5v5z M4 12h16 M7 20v-3 M17 20v-3", "Transport", drives && mode !== "ev" ? `${MODE_NAMES[mode]} (${fuel === "cng" ? "CNG" : fuel[0].toUpperCase() + fuel.slice(1)})` : MODE_NAMES[mode]],
   ];
 
   return (

@@ -72,7 +72,7 @@ export default function Sections({ data, poi, tab, onTab, find, onFind }: {
               ))}
             </div>
             {!data.places.length && <p className="muted">No places listed yet for this destination.</p>}
-            <h3>On the way from {data.from.name} to {data.to.name}{way.length > 0 && ` (${way.length})`}</h3>
+            <h3>On the way from {data.flight ? `${data.flight.to.city} airport` : data.from.name} to {data.to.name}{way.length > 0 && ` (${way.length})`}</h3>
             <PoiList pois={way.map((p) => ({ ...p, detail: wayText(p, data) }))} empty={poi.loading ? "Loading…" : "No sights found within 10 km of the road."} />
             <h3>More places near {data.to.name}{near.length > 0 && ` (${near.length})`}</h3>
             <PoiList pois={near} empty={poi.loading ? "Loading…" : "No more places found within 20 km."} />
@@ -104,7 +104,7 @@ export default function Sections({ data, poi, tab, onTab, find, onFind }: {
         {tab === "Fuel & EV" && (
           <>
             <h2>Fuel stations on the route and at {data.to.name} ({by("fuel").length})</h2>
-            <p className="muted">Listed on the map does not mean open or in stock. Listed in order of distance from {data.from.name}.</p>
+            <p className="muted">Listed on the map does not mean open or in stock. Listed in order of distance from {data.flight ? `${data.flight.to.city} airport` : data.from.name}.</p>
             <PoiList pois={by("fuel")} empty="No fuel stations loaded yet." />
             <Chargers all={by("ev")}>
               {(list) => <PoiList pois={list} empty={by("ev").length ? "No charger is listed with this choice." : "No chargers mapped here. Check your charging network's app before relying on this route."} />}

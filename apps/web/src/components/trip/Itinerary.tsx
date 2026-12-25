@@ -6,6 +6,8 @@ import { photoOf } from "../home/Cards";
 import { Icon } from "../login/marks";
 import styles from "./trip.module.css";
 
+/** The two road parts of a trip by air. */
+export type AirLeg = "toAirport" | "toPlace";
 export type LeftTab = "Itinerary" | "Budget" | "Details";
 
 function Nearest({ item, pois }: { item: Item; pois: Poi[] }) {
@@ -15,7 +17,7 @@ function Nearest({ item, pois }: { item: Item; pois: Poi[] }) {
 
 export default function Itinerary({ data, poi, plan, onTier, tab, onTab, budget, notice, onSave, onEdit, onLive }: {
   data: TripData; poi: PoiState; plan: Plan; onTier: (t: Tier) => void; tab: LeftTab; onTab: (t: LeftTab) => void;
-  budget: React.ReactNode; notice: string; onSave: () => void; onEdit: () => void; onLive: () => void;
+  budget: React.ReactNode; notice: string; onSave: () => void; onEdit: () => void; onLive: (leg?: AirLeg) => void;
 }) {
   const { men, women, children, seniors } = data.input;
   const people = men + women + children + seniors;
@@ -55,7 +57,9 @@ export default function Itinerary({ data, poi, plan, onTier, tab, onTab, budget,
         ))}
       </div>
 
-      <button type="button" className={styles.startTrip} onClick={onLive}><Icon path="M3 11l18-8-8 18-2-8z" size={19} /> Start Trip <small>live road map</small></button>
+      {data.flight ? (["toAirport", "toPlace"] as const).filter((leg) => !data.flight![leg].boat).map((leg) => (
+        <button type="button" key={leg} className={styles.startTrip} onClick={() => onLive(leg)}><Icon path="M3 11l18-8-8 18-2-8z" size={19} /> {leg === "toAirport" ? `${data.from.name} → ${data.flight!.from.code} airport` : `${data.flight!.to.code} airport → ${data.to.name}`} <small>live road map</small></button>
+      )) : <button type="button" className={styles.startTrip} onClick={() => onLive()}><Icon path="M3 11l18-8-8 18-2-8z" size={19} /> Start Trip <small>live road map</small></button>}
 
       <div className={styles.leftTabs}>
         {([["Itinerary", "M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z M4 10h16 M8 3v4 M16 3v4"], ["Budget", "M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h11"], ["Details", "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 11v5 M12 8h.010"]] as [LeftTab, string][]).map(([label, path]) => (

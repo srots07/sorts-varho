@@ -1,6 +1,6 @@
 import { isSelfDrive } from "./drive";
 import { VEHICLE } from "../data/vehicles";
-import type { CostId, CostLine, Tier, TripInput } from "./types";
+import type { CostId, CostLine, Flight, Tier, TripInput } from "./types";
 
 /** Planning assumptions, not quotes. Edit here (or later from the admin page). */
 export const RATES = {
@@ -13,6 +13,10 @@ export const RATES = {
   parkingPerDay: 150,
   rentalPerDay: { budget: 2200, balanced: 3000, premium: 4500 },
   farePerKm: { govt_bus: 1.4, private_bus: 2.2, train: 1.2 },
+  /** one economy ticket one way, booked some weeks ahead */
+  flight: { fixed: 2200, perKm: 2.8 },
+  airportTaxi: { perKm: 20, least: 300 },
+  ferry: 800,
 };
 
 /** Share of the other costs kept for surprises. */
@@ -27,9 +31,9 @@ export function travellers(i: TripInput) {
 
 export function estimateCost(args: {
   input: TripInput; tier: Tier; days: number; nights: number;
-  oneWayKm: number; sightFees: number; localKm: number;
+  oneWayKm: number; sightFees: number; localKm: number; flight?: Flight;
 }): CostLine[] {
-  const { input, tier, days, nights, oneWayKm, sightFees, localKm } = args;
+  const { input, tier, days, nights, oneWayKm, sightFees, localKm, flight } = args;
   const { adults, children, total } = travellers(input);
   const rooms = Math.max(1, Math.ceil((adults + children / 2) / 2));
   const lines: CostLine[] = [];
@@ -40,7 +44,13 @@ export function estimateCost(args: {
     if (each * times > 0) lines.push({ id, label, amount: Math.round(each * times), note, rate: { each, times, unit } });
   };
 
-  if (isSelfDrive(input.mode)) {
+  if (flight) {
+    const seat = Math.round((RATES.flight.fixed + flight.airKm * RATES.flight.perKm) / 50) * 50, cars = Math.ceil(total / 4);
+    addRate("travel", "Flight tickets (estimate)", seat, total * 2, "a seat one way", "Fares change every day. Check the real fare before you book.");
+    const ride = [flight.toAirport, flight.toPlace].reduce((s, l) => s + (l.boat ? RATES.ferry * total : Math.max(RATES.airportTaxi.least, l.km * RATES.airportTaxi.perKm) * cars), 0);
+    add("transfer", "To and from the airports", ride * 2, `Taxi both ways${cars > 1 ? `, ${cars} cars` : ""}. An airport bus costs less.`);
+    addRate("local", "Local taxi and bus", RATES.localTravelDay[tier], days, "a day");
+  } else if (isSelfDrive(input.mode)) {
     const vehicles = input.mode === "bike" ? Math.ceil(total / 2) : Math.ceil(total / 7) || 1;
     const km = oneWayKm * 2 + localKm;
     const { unit } = VEHICLE[input.fuel];

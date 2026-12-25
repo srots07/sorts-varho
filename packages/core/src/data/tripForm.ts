@@ -9,7 +9,7 @@ export const DEFAULTS: TripInput = {
 };
 export const MODE_NAMES: Record<Mode, string> = {
   car: "Own car", bike: "Own bike", ev: "Electric car", rental: "Rental car",
-  govt_bus: "Government bus", private_bus: "Private bus", train: "Train",
+  govt_bus: "Government bus", private_bus: "Private bus", train: "Train", flight: "Flight",
 };
 export const MODES = Object.entries(MODE_NAMES) as [Mode, string][];
 export const FUELS: [Fuel, string][] = [["petrol", "Petrol"], ["diesel", "Diesel"], ["cng", "CNG"]];

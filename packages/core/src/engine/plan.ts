@@ -1,7 +1,8 @@
 import { estimateCost, RATES, travellers } from "./budget";
 import { clock, driveLeg, isSelfDrive } from "./drive";
+import { flightLeg } from "./flight";
 import { haversineKm } from "./geo";
-import type { Day, Item, Place, Plan, Route, Rule, Tier, TripInput } from "./types";
+import type { Day, Flight, Item, Place, Plan, Route, Rule, Tier, TripInput } from "./types";
 
 export { clock };
 
@@ -59,13 +60,14 @@ function fillSights(pool: Place[], from: number, until: number, max: number, sta
 
 export function buildPlan(
   tier: Tier, input: TripInput, route: Route, places: Place[], rules: Rule[],
-  from: string, to: { name: string; lat: number; lng: number },
+  from: string, to: { name: string; lat: number; lng: number }, flight?: Flight,
 ): Plan {
   const pace = PACE[tier];
   const back: Route = { ...route, coords: [...route.coords].reverse() };
-  const out = driveLeg(route, input, rules, toMin(input.startTime), from, to.name);
+  const goBack = (startMin: number) => (flight ? flightLeg(flight, input, startMin, to.name, from, true) : driveLeg(back, input, rules, startMin, to.name, from, true));
+  const out = flight ? flightLeg(flight, input, toMin(input.startTime), from, to.name) : driveLeg(route, input, rules, toMin(input.startTime), from, to.name);
   // The return start is checked against the same gates, so 07:00 is safe by default.
-  const ret = driveLeg(back, input, rules, 7 * 60, to.name, from, true);
+  const ret = goBack((flight ? 9 : 7) * 60);
   const warnings = [...new Set([...out.warnings, ...ret.warnings])];
 
   const home: [number, number] = [to.lat, to.lng];
@@ -79,7 +81,7 @@ export function buildPlan(
       visit.items.push({ start: arrived + 15, type: "rest", title: `Free time in ${to.name}`, point: home });
       visit.end = arrived + 135;
     }
-    const drive = driveLeg(back, input, rules, visit.end + 15, to.name, from, true);
+    const drive = goBack(visit.end + 15);
     return drive.days.length === 1 ? { visit, drive } : null;
   };
 
@@ -147,7 +149,7 @@ export function buildPlan(
       if (i === 0 && ret.days.length === 1 && ret.driveMin <= 4 * 60) {
         const morning = sights(510, 750, 2);
         if (morning.count) {
-          const later = driveLeg(back, input, rules, morning.end + 15, to.name, from, true);
+          const later = goBack(morning.end + 15);
           if (later.days.length === 1) items = [...morning.items, ...later.days[0].items];
         }
       }
@@ -164,7 +166,7 @@ export function buildPlan(
   const totalDays = schedule.length;
   const nights = totalDays - 1;
   const localTravelKm = localKm + Math.max(0, totalDays - 1) * 10;
-  const costs = estimateCost({ input, tier, days: totalDays, nights, oneWayKm: route.distanceKm, sightFees: fees, localKm: localTravelKm });
+  const costs = estimateCost({ input, tier, days: totalDays, nights, oneWayKm: route.distanceKm, sightFees: fees, localKm: localTravelKm, flight });
   const total = costs.reduce((s, c) => s + c.amount, 0);
   if (input.seniors || input.children) warnings.push("Travelling with children or seniors: carry medicines, plan extra breaks and check altitude or activity limits.");
   if (input.mode === "bike" && route.distanceKm > 250) warnings.push("Long ride: wear full gear, rest every 90 minutes and avoid night riding.");
@@ -184,5 +186,5 @@ export function buildPlan(
 
 export const buildPlans = (
   input: TripInput, route: Route, places: Place[], rules: Rule[], from: string,
-  to: { name: string; lat: number; lng: number },
-): Plan[] => (["budget", "balanced", "premium"] as Tier[]).map((t) => buildPlan(t, input, route, places, rules, from, to));
+  to: { name: string; lat: number; lng: number }, flight?: Flight,
+): Plan[] => (["budget", "balanced", "premium"] as Tier[]).map((t) => buildPlan(t, input, route, places, rules, from, to, flight));

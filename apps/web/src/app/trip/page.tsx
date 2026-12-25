@@ -7,7 +7,8 @@ import { navItems } from "@/components/home/nav";
 import SearchCard from "@/components/home/SearchCard";
 import { Footer } from "@/components/SiteShell";
 import Budget from "@/components/trip/Budget";
-import Itinerary, { type LeftTab } from "@/components/trip/Itinerary";
+import Itinerary, { type AirLeg, type LeftTab } from "@/components/trip/Itinerary";
+import { airLeg } from "@/lib/airLeg";
 import LiveTrip from "@/components/trip/LiveTrip";
 import PlanMap from "@/components/trip/PlanMap";
 import Sections, { isSection, type Section } from "@/components/trip/Sections";
@@ -51,7 +52,7 @@ function Trip() {
   const [left, setLeft] = useState<LeftTab>("Itinerary");
   const [section, setSection] = useState<Section>("Sights");
   const [formTab, setFormTab] = useState<Tab>("Day plan");
-  const [live, setLive] = useState(false);
+  const [live, setLive] = useState<AirLeg | boolean>(false);
   const endLive = useCallback(() => setLive(false), []);
   const [find, setFind] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -79,8 +80,8 @@ function Trip() {
   // The address holds the trip: whenever it changes, plan that trip.
   useEffect(() => {
     const id = ++request.current;
-    // Only another road was chosen: keep the page where it is until the new plan is ready.
-    const same = JSON.stringify({ ...trip, via: undefined });
+    // Only another road or airport was chosen: keep the page where it is until the new plan is ready.
+    const same = JSON.stringify({ ...trip, via: undefined, air: undefined });
     if (planOf.current !== same) setData(null);
     planOf.current = "";
     setLive(false);
@@ -134,8 +135,8 @@ function Trip() {
     setTimeout(() => { toRef.current?.focus({ preventScroll: true }); toRef.current?.select(); }, 50);
   };
   const submit = (tab = formTab, only = "") => {
-    // A chosen road belongs to its two towns.
-    const { via, ...rest } = form;
+    // A chosen road or airport belongs to its two towns.
+    const { via, air, ...rest } = form;
     const url = tripUrl(trip && trip.from === form.from && trip.to === form.to ? form : rest, tab, only);
     // The same trip again would not change the address, so just close the form (or try again after an error).
     if (url.split("?")[1] !== query) router.push(url);
@@ -169,13 +170,13 @@ function Trip() {
             <div className={styles.board}>
               <Itinerary data={data} poi={poi} plan={plan} onTier={setTier} tab={left} onTab={setLeft} notice={notice}
                 budget={<Budget data={data} plan={plan} limit={limitOf(data.input, budget.mine)} budget={budget} onTier={setTier} onMode={(mode) => router.push(tripUrl({ ...data.input, mode }, "Budget"))} />}
-                onSave={() => save(data.input)} onEdit={edit} onLive={() => setLive(true)} />
-              <div id="map" className={styles.center}><PlanMap data={planned ?? data} poi={poi} routes={routes} busy={busy} onUse={(via) => { const { via: _, ...rest } = data.input; router.push(tripUrl(via ? { ...rest, via } : rest), { scroll: false }); }} onRetry={() => loadPois(data, request.current, poi.pois)} /></div>
+                onSave={() => save(data.input)} onEdit={edit} onLive={(leg) => setLive(leg ?? true)} />
+              <div id="map" className={styles.center}><PlanMap data={planned ?? data} plan={plan} poi={poi} routes={routes} busy={busy} onUse={(via) => { const { via: _, ...rest } = data.input; router.push(tripUrl(via ? { ...rest, via } : rest), { scroll: false }); }} onAir={(air) => router.push(tripUrl({ ...data.input, air }), { scroll: false })} onRetry={() => loadPois(data, request.current, poi.pois)} /></div>
               <Side data={data} plan={plan} onBudget={() => show("Budget")} onSafety={() => show("Safety")} />
               <BottomCards data={data} poi={poi} onOpen={show} />
             </div>
             <Sections data={data} poi={poi} tab={section} onTab={(t) => { setSection(t); setFind(""); }} find={find} onFind={setFind} />
-            {live && <LiveTrip data={data} poi={poi} plan={plan} onClose={endLive} />}
+            {live && <LiveTrip {...(live === true ? { data, plan } : airLeg(data, plan, live))} poi={poi} onClose={endLive} />}
           </>
         )}
       </main>

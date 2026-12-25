@@ -29,6 +29,12 @@ const shape = (lines: [number, number][][]) => ({
   type: "FeatureCollection" as const,
   features: lines.map((l) => ({ type: "Feature" as const, properties: {}, geometry: { type: "LineString" as const, coordinates: l.map(([lat, lng]) => [lng, lat]) } })),
 });
+/** The flight, as a dashed line between the two airports. */
+export function addAir(map: MapLibre.Map, line: [number, number][]) {
+  if (map.getSource("air")) return;
+  map.addSource("air", { type: "geojson", data: shape([line]) });
+  map.addLayer({ id: "air-line", type: "line", source: "air", paint: { "line-color": "#0277bd", "line-width": 3.5, "line-dasharray": [2, 1.6] } });
+}
 export function setLines(map: MapLibre.Map, id: "route" | "others", lines: [number, number][][]) {
   (map.getSource(id) as MapLibre.GeoJSONSource | undefined)?.setData(shape(lines));
 }
@@ -42,15 +48,11 @@ export function addOthers(map: MapLibre.Map, lines: [number, number][][]) {
   map.addLayer({ id: "others-line", type: "line", source: "others", layout, paint: { "line-color": "#7d8da3", "line-width": 4.5 } });
 }
 
-export function addRoute(map: MapLibre.Map, coords: [number, number][]) {
+export function addRoute(map: MapLibre.Map, lines: [number, number][][]) {
   if (map.getSource("route")) return;
   map.addSource("route", {
     type: "geojson",
-    data: {
-      type: "Feature",
-      properties: {},
-      geometry: { type: "LineString", coordinates: coords.map(([lat, lng]) => [lng, lat]) },
-    },
+    data: shape(lines),
   });
   map.addLayer({
     id: "route-outline",

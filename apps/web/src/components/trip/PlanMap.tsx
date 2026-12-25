@@ -1,12 +1,13 @@
 "use client";
-import { KINDS, mapPoints, mapsLink, type MapKind as Kind } from "@vahro/core/data/tripView";
+import { KINDS, mapPoints, mapsLink, PLANE, type MapKind as Kind } from "@vahro/core/data/tripView";
 import type { PoiState, TripData } from "@vahro/core/api";
-import type { LatLng } from "@vahro/core/engine/types";
+import type { LatLng, Plan } from "@vahro/core/engine/types";
 import type * as MapLibre from "maplibre-gl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../login/marks";
+import FlightCard from "./FlightCard";
 import RoutePicker, { hours, routeName } from "./RoutePicker";
-import { addOthers, addRoute, loadMap, noBorders, setLines, STREETS, toBounds } from "./mapBase";
+import { addAir, addOthers, addRoute, loadMap, noBorders, setLines, STREETS, toBounds } from "./mapBase";
 import type { useRoutes } from "@/lib/useRoutes";
 import routeStyles from "./routes.module.css";
 import styles from "./trip.module.css";
@@ -39,8 +40,8 @@ const TERRAIN = process.env.NODE_ENV !== "production";
 const MIN_GAP = 30; // pixels between marker centres
 const SAME_KIND_GAP = 105; // on "All", so one kind cannot fill the whole route
 
-export default function PlanMap({ data, poi, routes, busy, onUse, onRetry }: {
-  data: TripData; poi: PoiState; routes: ReturnType<typeof useRoutes>; busy: boolean; onUse: (via: string) => void; onRetry: () => void;
+export default function PlanMap({ data, plan, poi, routes, busy, onUse, onAir, onRetry }: {
+  data: TripData; plan: Plan; poi: PoiState; routes: ReturnType<typeof useRoutes>; busy: boolean; onUse: (via: string) => void; onAir: (codes: string) => void; onRetry: () => void;
 }) {
   const wrap = useRef<HTMLDivElement>(null);
   const el = useRef<HTMLDivElement>(null);
@@ -89,7 +90,12 @@ export default function PlanMap({ data, poi, routes, busy, onUse, onRetry }: {
       live = m;
       m.addControl(new ml.NavigationControl({ showCompass: false }), "top-left");
       m.addControl(new ml.ScaleControl({ unit: "metric" }), "bottom-left");
-      m.on("style.load", () => { addOthers(m, lines.current.others); addRoute(m, lines.current.line); });
+      m.on("style.load", () => { 
+        const f = data.flight;
+        if (f) addAir(m, [[f.from.lat, f.from.lng], [f.to.lat, f.to.lng]]);
+        addOthers(m, lines.current.others);
+        addRoute(m, f ? [f.toAirport.coords, f.toPlace.coords] : [lines.current.line]);
+      });
 
       live.setStyle(STYLES[currentBase.current], { transformStyle: noBorders });
 
@@ -108,6 +114,15 @@ export default function PlanMap({ data, poi, routes, busy, onUse, onRetry }: {
         new ml.Marker({ element: pin, anchor: "left", offset: [-17, -21] })
           .setLngLat([at[1], at[0]])
           .addTo(m);
+      }
+
+      for (const a of data.flight ? [data.flight.from, data.flight.to] : []) {
+        const pin = document.createElement("div");
+        pin.className = routeStyles.airport;
+        pin.title = a.name;
+        pin.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${PLANE}"/></svg>`;
+        pin.append(a.code);
+        new ml.Marker({ element: pin }).setLngLat([a.lng, a.lat]).addTo(m);
       }
 
       resize.observe(box);
@@ -217,6 +232,7 @@ export default function PlanMap({ data, poi, routes, busy, onUse, onRetry }: {
           </button>
         ))}
       </div>
+      {data.flight && <FlightCard data={data} flight={data.flight} plan={plan} busy={busy} onAir={onAir} />}
       <RoutePicker routes={routes} final={final} shown={shown} onShow={setShown} onUse={onUse} onRetry={routes.retry} busy={busy} />
       <div className={styles.mapBox}>
         <div ref={el} className={styles.map} role="application" aria-label={`Map of the route from ${data.from.name} to ${data.to.name}`} />
