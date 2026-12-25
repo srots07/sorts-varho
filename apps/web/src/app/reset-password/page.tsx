@@ -1,4 +1,5 @@
 "use client";
+import { loginError } from "@vahro/core/auth";
 import Link from "next/link";
 import { useState } from "react";
 import SiteShell from "@/components/SiteShell";
@@ -16,7 +17,7 @@ export default function ResetPassword() {
     const { data } = await supabase.auth.getSession();
     if (!data.session) return setMessage("This reset link has expired. Ask for a new one from the login page.");
     const { error } = await supabase.auth.updateUser({ password });
-    if (error) return setMessage(error.message);
+    if (error) return setMessage(loginError(error));
     setDone(true);
     setMessage("Your password is changed.");
   }

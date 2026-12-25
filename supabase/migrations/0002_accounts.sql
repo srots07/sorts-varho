@@ -33,6 +33,12 @@ revoke execute on function public.keep_profile() from public, anon, authenticate
 drop trigger if exists keep_profile on auth.users;
 create trigger keep_profile after insert or update of email on auth.users for each row execute function public.keep_profile();
 
+-- People who signed up before this file was run.
+insert into public.profiles (id, name, phone, email, created_at)
+select id, left(coalesce(nullif(trim(raw_user_meta_data ->> 'name'), ''), split_part(coalesce(email, ''), '@', 1)), 60),
+  case when raw_user_meta_data ->> 'phone' ~ '^\+91[6-9][0-9]{9}$' then raw_user_meta_data ->> 'phone' end, email, coalesce(created_at, now())
+from auth.users on conflict (id) do nothing;
+
 -- 2. The plans of each account: from, to and the other choices of the search form.
 create table if not exists public.trips (
   id uuid primary key default gen_random_uuid(),

@@ -9,6 +9,12 @@ if (existsSync(env)) process.loadEnvFile(env);
 // On Vercel a missing backend address would only show up as a broken planner, so stop the build instead.
 if (process.env.VERCEL && !process.env.NEXT_PUBLIC_API_URL) throw new Error("Set NEXT_PUBLIC_API_URL to the backend's address in the Vercel project settings.");
 
+// This key is sent to every visitor, so the secret one must never be put here by mistake.
+const shown = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
+if (shown.startsWith("sb_secret_") || Buffer.from(shown.split(".")[1] ?? "", "base64url").toString().includes('"service_role"')) {
+  throw new Error("NEXT_PUBLIC_SUPABASE_ANON_KEY holds the secret Supabase key. Use the anon or publishable key.");
+}
+
 const config: NextConfig = {
   transpilePackages: ["@vahro/core"],
   // "npm run dev:web" only: lets a phone on the home network open the site by this computer's address.

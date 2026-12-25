@@ -18,6 +18,7 @@
     "test": "npm run test -w @vahro/core && npm run test -w @vahro/api",
     "typecheck": "tsc -p packages/core && tsc -p apps/api && tsc -p apps/web",
     "check:apis": "npm run check -w @vahro/api",
+    "check:login": "node --env-file-if-exists=.env.local scripts/check-login.mjs",
     "seed": "node --env-file=.env.local scripts/seed.mjs"
   },
   "devDependencies": {

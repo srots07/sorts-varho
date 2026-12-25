@@ -1,5 +1,5 @@
 "use client";
-import { indianMobile, nextPage, notEnabled, personName, providerEnabled } from "@vahro/core/auth";
+import { indianMobile, loginError, nextPage, notEnabled, personName, providerEnabled } from "@vahro/core/auth";
 import { COPY, FEATURES, FIELD_ICONS, PHOTO_CREDIT } from "@vahro/core/data/loginContent";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -67,7 +67,7 @@ export default function Login() {
     try {
       say((await action(supabase)) ?? "");
     } catch (e) {
-      say(e instanceof Error ? e.message : "Something went wrong. Please try again.");
+      say(loginError({ message: e instanceof Error ? e.message : "" }));
     } finally {
       setBusy(false);
     }
@@ -79,14 +79,14 @@ export default function Login() {
       setRemember(remember);
       if (view === "signin") {
         const { error } = await client.auth.signInWithPassword({ email, password });
-        if (error) return error.message;
+        if (error) return loginError(error);
         return router.push(next);
       }
       const fullName = personName(name), number = indianMobile(phone);
       if (!fullName) return "Enter your name, using letters only.";
       if (!number) return "Enter a 10-digit Indian mobile number.";
       const { data, error } = await client.auth.signUp({ email, password, options: { data: { name: fullName, phone: number }, emailRedirectTo: window.location.origin + next } });
-      if (error) return /already registered/i.test(error.message) ? "This email already has an account. Press Login above." : error.message;
+      if (error) return loginError(error);
       // With email confirmation on, Supabase answers a known email with an empty account.
       if (data.user && !data.user.identities?.length) return "This email already has an account. Press Login above.";
       if (!data.session) return "Almost done. Open the link we sent to your email, and your trip opens.";
@@ -100,7 +100,7 @@ export default function Login() {
       if (sentTo) {
         setRemember(remember);
         const { error } = await client.auth.verifyOtp({ phone: sentTo, token: code.trim(), type: "sms" });
-        if (error) return error.message;
+        if (error) return loginError(error);
         router.push(next);
         return;
       }
@@ -108,7 +108,7 @@ export default function Login() {
       if (!number) return "Enter a 10-digit mobile number.";
       if (!(await providerEnabled(supabaseConfig!.url, supabaseConfig!.key, "phone"))) return notEnabled("OTP");
       const { error } = await client.auth.signInWithOtp({ phone: number });
-      if (error) return error.message;
+      if (error) return loginError(error);
       setSentTo(number);
       return `Code sent to ${number}.`;
     });
@@ -119,14 +119,14 @@ export default function Login() {
       if (!(await providerEnabled(supabaseConfig!.url, supabaseConfig!.key, provider))) return notEnabled(name);
       setRemember(remember);
       const { error } = await client.auth.signInWithOAuth({ provider, options: { redirectTo: window.location.origin + next } });
-      if (error) return error.message;
+      if (error) return loginError(error);
     });
 
   const forgot = () =>
     run(async (client) => {
       if (!email.includes("@")) return "Type your email above, then press Forgot Password.";
       const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
-      return error ? error.message : "If that email has an account, a reset link is on its way.";
+      return error ? loginError(error) : "If that email has an account, a reset link is on its way.";
     });
 
   const [title, text] = view === "otp" ? [COPY.otpTitle, COPY.otpText]

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { indianMobile, nextPage, personName } from "../src/auth";
+import { indianMobile, loginError, nextPage, personName } from "../src/auth";
 
 describe("indianMobile", () => {
   it("accepts common ways of writing a number", () => {
@@ -20,4 +20,11 @@ it("accepts names in any Indian script and refuses other text", () => {
 it("goes only to pages of this website after the login", () => {
   expect(nextPage("/trip?from=Delhi&to=Agra%20Fort")).toBe("/trip?from=Delhi&to=Agra%20Fort");
   for (const bad of [null, "", "https://evil.example", "//evil.example", "/\\evil.example", "javascript:alert(1)", "/a b"]) expect(nextPage(bad)).toBe("/");
+});
+it("explains login problems in plain words", () => {
+  expect(loginError({ message: "Invalid login credentials" })).toMatch(/not right/);
+  expect(loginError({ message: "x", code: "over_email_send_rate_limit" })).toMatch(/wait/);
+  expect(loginError({ message: "Failed to fetch" })).toMatch(/internet/);
+  expect(loginError({ message: "Something new" })).toBe("Something new");
+  expect(loginError({ message: "" })).toMatch(/try again/);
 });
