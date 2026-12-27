@@ -21,7 +21,8 @@ for (const path of paths) {
     else if (seen[kind].has(text)) bad(`same ${kind} as ${seen[kind].get(text)}`);
     seen[kind].set(text, path);
   }
-  if (title.length > 75) bad(`long title (${title.length}): ${title}`);
+  if (title.length > 60) bad(`long title (${title.length}): ${title}`);
+  if (description.length > 160) bad(`long description (${description.length})`);
   const canonical = html.match(/<link rel="canonical" href="(.*?)"/)?.[1];
   if (!canonical || new URL(canonical).pathname !== path) bad(`canonical is ${canonical}`);
   if (/<meta name="robots" content="[^"]*noindex/.test(html)) bad("says noindex but is in the sitemap");

@@ -141,9 +141,9 @@ export default function Login() {
 
       <section className={styles.hero}>
         <div className={styles.heroBrand}>
-          <img src="/logo.png" alt="" />
+          <img src="/logo.webp" alt="" />
           <div>
-            <img src="/wordmark.png" alt="SORTS VAHRO" />
+            <img src="/wordmark.webp" alt="SORTS VAHRO" />
             <p>{COPY.tagline}</p>
           </div>
         </div>
@@ -172,8 +172,8 @@ export default function Login() {
       <div className={styles.side}>
         <main className={styles.card}>
           <div className={styles.brand}>
-            <img className={styles.logo} src="/logo.png" alt="" />
-            <img className={styles.wordmark} src="/wordmark.png" alt="SORTS VAHRO" />
+            <img className={styles.logo} src="/logo.webp" alt="" />
+            <img className={styles.wordmark} src="/wordmark.webp" alt="SORTS VAHRO" />
             <p>{COPY.tagline}</p>
           </div>
 

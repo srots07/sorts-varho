@@ -27,8 +27,10 @@ const alt = (g: Guide) => (g.state === g.name ? `${g.name}, India` : `${g.name},
 export async function generateMetadata({ params }: Props) {
   const g = guideBySlug((await params).place);
   if (!g) return {};
-  return seo(`${g.name} Trip Guide: Best Time, ${has(g) ? "Places to Visit" : "Food"} and Budget`,
-    `${g.about} Best months: ${monthsText(g, "G")}. Usual stay ${stay(g.days)}, from about ${rupees(g.cost)} a person.`, guideHref(g.name), `/${bigPhotoFile(g.name)}`);
+  // Search results cut a title at about 60 characters and a description at about 160, so the longest text that fits is used.
+  const best = `${g.about} Best months: ${monthsText(g, "G")}.`, cost = `from about ${rupees(g.cost)} a person.`;
+  const text = [`${best} Usual stay ${stay(g.days)}, ${cost}`, `${best} Trips ${cost}`, best].find((t) => t.length <= 160) ?? g.about;
+  return seo(`${g.name} Trip Guide: ${has(g) ? "Places, " : ""}Best Time & Budget`, text, guideHref(g.name), `/${bigPhotoFile(g.name)}`);
 }
 
 /* eslint-disable @next/next/no-img-element */
@@ -41,7 +43,7 @@ export default async function PlacePage({ params }: Props) {
   const activities = [...new Set(adventuresFor(g.terrain).map((a) => a.category))].filter((c) => c !== "Recreation");
   const bus = STATES.find((s) => s.name === g.state), credit = PHOTO_CREDITS.find((c) => c.place === g.name);
   const kinds = Object.entries(GROUPS).filter(([, x]) => x.test(g)), circuits = CIRCUITS.filter((c) => c.stops.includes(g.name));
-  const url = SITE_URL + guideHref(g.name), photo = `${SITE_URL}/${bigPhotoFile(g.name)}`;
+  const url = SITE_URL + guideHref(g.name), photo = `${SITE_URL}/${bigPhotoFile(g.name)}`, big = bigPhotoFile(g.name)?.replace(".jpg", "");
 
   return (
     <Shell>
@@ -53,7 +55,7 @@ export default async function PlacePage({ params }: Props) {
       <main className={styles.guide}>
         <nav className={styles.path} aria-label="Breadcrumb"><Link href="/">Home</Link> › <Link href="/explore">Explore India</Link> › <span aria-current="page">{g.name}</span></nav>
         <header className={styles.guideTop}>
-          <img src={`/${bigPhotoFile(g.name)}`} width={1600} height={1067} alt={alt(g)} fetchPriority="high" />
+          <img src={`/${big}.webp`} srcSet={`/${big}-phone.webp 1080w, /${big}.webp 1600w`} sizes="(max-width: 1240px) 100vw, 1200px" width={1600} height={1067} alt={alt(g)} fetchPriority="high" />
           <div><h1>{g.name} trip guide</h1><p>{g.state !== g.name && `${g.state}, `}India</p></div>
         </header>
         <div className={styles.guideBody}>

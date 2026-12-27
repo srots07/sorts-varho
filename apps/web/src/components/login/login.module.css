@@ -4,7 +4,7 @@
 /* Photo: the camera never stops drifting, glides to the active feature and leans after the mouse. */
 .photo { position: fixed; inset: 0; z-index: -1; overflow: hidden; }
 .page { --mx: 0; --my: 0; }
-.camera { position: absolute; inset: 0; background: url(/login-bg.jpg) 40% 70% / cover; transition: transform-origin 2.6s cubic-bezier(.45,0,.25,1), translate .6s ease-out;
+.camera { position: absolute; inset: 0; background: url(/login-bg.webp) 40% 70% / cover; transition: transform-origin 2.6s cubic-bezier(.45,0,.25,1), translate .6s ease-out;
   translate: calc(var(--mx) * -22px) calc(var(--my) * -16px); animation: drift 14s ease-in-out infinite alternate; }
 .photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(4, 24, 18, .82), rgba(4, 24, 18, .35) 45%, transparent 68%); }
 

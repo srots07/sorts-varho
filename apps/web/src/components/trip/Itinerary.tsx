@@ -39,9 +39,9 @@ export default function Itinerary({ data, poi, plan, onTier, tab, onTab, budget,
 
   return (
     <section className={styles.left}>
-      <div className={styles.cover} style={{ backgroundImage: `linear-gradient(100deg, rgba(4,30,32,.82), rgba(4,30,32,.3)), url("${photoOf(data.to.name) ?? "/login-bg.jpg"}")` }}>
+      <div className={styles.cover} style={{ backgroundImage: `linear-gradient(100deg, rgba(4,30,32,.82), rgba(4,30,32,.3)), url("${photoOf(data.to.name) ?? "/login-bg.webp"}")` }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo.png" alt="" />
+        <img src="/logo.webp" alt="" />
         <div>
           <h1>{data.from.name} → {data.to.name}</h1>
           <p>{plan.days} {plan.days === 1 ? "Day" : "Days"} / {plan.nights} {plan.nights === 1 ? "Night" : "Nights"} • {people} {people === 1 ? "Traveller" : "Travellers"}</p>

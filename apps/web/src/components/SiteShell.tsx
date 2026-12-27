@@ -25,9 +25,9 @@ export default function SiteShell({ actions, title, children }: { actions?: Reac
         <div className="shot" aria-hidden="true" />
         <div className="topbar">
           <Link href="/" className="brand">
-            <img src="/logo.png" alt="" />
+            <img src="/logo.webp" alt="" />
             <span>
-              <img src="/wordmark.png" alt="SORTS VAHRO" />
+              <img src="/wordmark.webp" alt="SORTS VAHRO" />
               <small>{COPY.tagline}</small>
             </span>
           </Link>

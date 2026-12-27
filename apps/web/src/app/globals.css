@@ -7,7 +7,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 Mont
 a { color: var(--brand); }
 .site { min-height: 100dvh; display: flex; flex-direction: column; }
 .hero { position: relative; isolation: isolate; overflow: hidden; padding: 20px max(16px, calc((100% - 1080px) / 2)) 96px; }
-.shot { position: absolute; inset: 0; z-index: -1; background: url(/login-bg.jpg) center 68% / cover; animation: drift 16s ease-in-out infinite alternate; }
+.shot { position: absolute; inset: 0; z-index: -1; background: url(/login-bg.webp) center 68% / cover; animation: drift 16s ease-in-out infinite alternate; }
 .hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to bottom, rgba(255, 255, 255, .85), rgba(255, 255, 255, .2) 30%, rgba(4, 24, 18, .35) 55%, rgba(4, 24, 18, .82)); }
 .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: #234b54; }

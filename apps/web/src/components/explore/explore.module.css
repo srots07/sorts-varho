@@ -13,10 +13,10 @@
 .banner { position: relative; isolation: isolate; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 22px 40px; padding: 22px max(16px, 3.4vw) 96px; color: #fff; background: #0b2c3d; }
 .banner::before, .banner::after { content: ""; position: absolute; inset: 0; z-index: -1; }
 .banner::before { background-repeat: no-repeat; }
-.taj::before { left: 37%; right: auto; width: min(63%, 940px); background-image: linear-gradient(to bottom, rgba(255, 138, 60, .5), rgba(255, 176, 92, .22) 55%, rgba(8, 36, 54, .35)), url(/explore-bg.jpg); background-size: 100% 100%, cover; background-position: center 74%; mask-image: linear-gradient(to right, transparent, #000 26%, #000 74%, transparent); }
+.taj::before { left: 37%; right: auto; width: min(63%, 940px); background-image: linear-gradient(to bottom, rgba(255, 138, 60, .5), rgba(255, 176, 92, .22) 55%, rgba(8, 36, 54, .35)), url(/explore-bg.webp); background-size: 100% 100%, cover; background-position: center 74%; mask-image: linear-gradient(to right, transparent, #000 26%, #000 74%, transparent); }
 .taj::after { background: linear-gradient(100deg, rgba(6, 32, 48, .82), rgba(6, 32, 48, .35) 48%, transparent 66%); }
 .peaks { background: #071d33; padding-bottom: 88px; }
-.peaks::before { left: 26%; background-image: url(/trending-bg.jpg); background-size: cover; background-position: center 30%; mask-image: linear-gradient(to right, transparent, #000 40%); }
+.peaks::before { left: 26%; background-image: url(/trending-bg.webp); background-size: cover; background-position: center 30%; mask-image: linear-gradient(to right, transparent, #000 40%); }
 .peaks::after { background: linear-gradient(100deg, rgba(7, 29, 51, .8), rgba(7, 29, 51, .1) 60%, transparent); }
 .words { flex: 1 1 520px; max-width: 760px; min-width: 0; }
 .banner h1 { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .28em; margin: 8px 0 6px; font-size: clamp(32px, 3.4vw, 54px); line-height: 1.12; font-weight: 800; font-style: italic; text-shadow: 0 3px 18px rgba(0, 0, 0, .4); }

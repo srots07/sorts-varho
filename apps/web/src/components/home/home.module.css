@@ -33,7 +33,7 @@
 
 /* Banner */
 .banner { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-wrap: wrap; align-items: center; gap: 22px 40px; min-height: 300px; padding: 30px max(16px, 3.6vw) 90px; color: #fff; }
-.shot { position: absolute; inset: 0; z-index: -1; background: url(/login-bg.jpg) center 62% / cover; animation: drift 16s ease-in-out infinite alternate; }
+.shot { position: absolute; inset: 0; z-index: -1; background: url(/login-bg.webp) center 62% / cover; animation: drift 16s ease-in-out infinite alternate; }
 .banner::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(100deg, rgba(4, 30, 32, .74), rgba(4, 30, 32, .38) 55%, rgba(4, 30, 32, 0)); }
 .banner h1 { margin: 0; font-size: clamp(30px, 3.8vw, 56px); line-height: 1.12; font-weight: 800; font-style: italic; text-shadow: 0 4px 22px rgba(0, 0, 0, .35); }
 .banner h1 em { position: relative; display: inline-block; color: var(--orange); padding-right: .1em; }

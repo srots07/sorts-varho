@@ -50,9 +50,9 @@ export default function Header({ nav, current, name, alerts, onSearch, onAlerts,
       // Only a mouse leaves the menu; a finger is lifted after every tap, before the tap counts.
       onPointerLeave={(e) => e.pointerType === "mouse" && close()}>
       <Link href="/" className="brand">
-        <img src="/logo.png" alt="" />
+        <img src="/logo.webp" alt="" />
         <span>
-          <img src="/wordmark.png" alt="SORTS VAHRO" />
+          <img src="/wordmark.webp" alt="SORTS VAHRO" />
           <small>{COPY.tagline}</small>
         </span>
       </Link>
