@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Header from "@/components/home/Header";
@@ -164,6 +165,7 @@ function Trip() {
           </div>
         )}
         {busy && <p className={styles.busy} role="status"><i /> Planning your trip{trip && ` from ${placeName(trip.from)} to ${placeName(trip.to)}`}…</p>}
+        {!data && <h1 className={styles.heading}>Trip planner for India</h1>}
         {!data && !busy && (allowed || !trip) && <Start to={form.to} open={open} />}
         {data && plan && (
           <>
@@ -186,5 +188,10 @@ function Trip() {
 }
 
 export default function TripPage() {
-  return <Suspense><Trip /></Suspense>;
+  // Until the form is ready, and for readers that run no scripts.
+  return (
+    <Suspense fallback={<main className="site"><h1>Trip planner for India</h1><p>Enter where you start and where you want to go. You get the route, a day-by-day plan, the budget, stays, food stops and safety rules.</p><p><Link href="/explore">Choose a destination first</Link></p></main>}>
+      <Trip />
+    </Suspense>
+  );
 }

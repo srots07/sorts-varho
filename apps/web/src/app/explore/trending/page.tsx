@@ -4,7 +4,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import styles from "@/components/explore/explore.module.css";
 import { iconFor, ICONS } from "@vahro/core/data/icons";
-import PlaceSheet, { planHref } from "@/components/explore/PlaceSheet";
+import PlaceSheet from "@/components/explore/PlaceSheet";
+import { guideHref, planHref } from "@/lib/guide";
 import Shell from "@/components/explore/Shell";
 import { photoOf } from "@/components/home/Cards";
 import { Icon } from "@/components/login/marks";
@@ -21,11 +22,11 @@ function Card({ g, now, month, saved, onSave, onOpen }: { g: Guide; now?: Now; m
   return (
     <article className={styles.place}>
       <div className={styles.photo}>
-        <img src={photoOf(g.name) ?? ""} alt="" loading="lazy" />
+        <img src={photoOf(g.name) ?? ""} alt={`${g.name}, ${g.state}`} loading="lazy" />
         <span className={styles.rank}><Icon path={ICONS.trend} size={14} /> #{g.rank} Our pick</span>
         <button type="button" className={styles.heart} aria-pressed={saved} aria-label={`Save ${g.name}`} onClick={onSave}><Icon path={ICONS.heart} size={20} /></button>
         <div className={styles.caption}>
-          <h2><Icon path={ICONS.pin} size={19} /> {g.name}</h2>
+          <h2><Icon path={ICONS.pin} size={19} /> <Link href={guideHref(g.name)}>{g.name}</Link></h2>
           <span>{g.state}</span>
           <div>
             <span className={styles.temp}>{now ? <><Icon path={now.rain >= 50 ? ICONS.rain : ICONS.sun} size={16} /> <b>{now.min} to {now.max}°C</b> today</> : " "}</span>
@@ -136,5 +137,9 @@ function Trending() {
 }
 
 export default function TrendingPage() {
-  return <Suspense><Trending /></Suspense>;
+  return (
+    <Suspense fallback={<main className="site"><h1>Best places to visit in India</h1><ul>{GUIDES.map((g) => <li key={g.name}><Link href={guideHref(g.name)}>{g.name}, {g.state}</Link>: {g.about}</li>)}</ul></main>}>
+      <Trending />
+    </Suspense>
+  );
 }

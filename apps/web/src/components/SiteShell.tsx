@@ -8,7 +8,7 @@ export const Footer = () => (
   <footer>
     <Skyline className="skyline" />
     <p>Map data © OpenStreetMap contributors (ODbL) · Towns: GeoNames (CC BY 4.0) · Routing: OSRM · Weather: Open-Meteo · Estimates only; confirm rules and prices before you travel.</p>
-    <p><Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms of use</Link></p>
+    <p><Link href="/explore">Explore India</Link> · <Link href="/explore#guides">Destination guides</Link> · <Link href="/trip">Trip planner</Link> · <Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms of use</Link></p>
     <details>
       <summary>Photo credits</summary>
       <p>{[...PHOTO_CREDITS, MAP_CREDIT].map((c) => <a key={c.url} href={c.url} target="_blank" rel="noreferrer">{c.text}; </a>)}</p>

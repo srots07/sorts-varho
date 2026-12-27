@@ -11,14 +11,14 @@ import { Footer } from "../SiteShell";
 import styles from "./explore.module.css";
 
 /** Menu, page and footer shared by the Explore pages. */
-export default function Shell({ dark, onSearch, children }: { dark?: boolean; onSearch: () => void; children: React.ReactNode }) {
+export default function Shell({ dark, onSearch, children }: { dark?: boolean; /** without it the search opens the list of places */ onSearch?: () => void; children: React.ReactNode }) {
   const router = useRouter();
   const user = useUser();
   const openTrip = (tab: Parameters<typeof tripUrl>[1]) => router.push(tripUrl({ ...DEFAULTS, startDate: nextWeek() }, tab));
   return (
     <div className={`site ${home.home} ${styles.page} ${dark ? styles.dark : ""}`}>
       <Header nav={navItems(openTrip)} current="Explore India" name={firstName(user)} onSignOut={() => supabase?.auth.signOut()}
-        alerts={false} onSearch={onSearch} onAlerts={() => router.push("/#alerts")} />
+        alerts={false} onSearch={onSearch ?? (() => router.push("/explore/trending"))} onAlerts={() => router.push("/#alerts")} />
       {children}
       <Footer />
     </div>

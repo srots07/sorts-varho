@@ -101,6 +101,25 @@ export const GUIDES: Guide[] = Object.entries(GUIDE).map(([name, [themes, days, 
 });
 
 export const guideFor = (name: string) => GUIDES.find((g) => g.name === name);
+/** The address of a guide: "Port Blair" is at /explore/port-blair. */
+export const slugOf = (name: string) => name.toLowerCase().replace(/ /g, "-");
+export const guideBySlug = (slug: string) => GUIDES.find((g) => slugOf(g.name) === slug);
+/** The nearest other guides, with the approximate straight distance. */
+export const guidesNear = (g: Guide, most = 4) => GUIDES.filter((x) => x !== g).map((x) => ({ guide: x, km: Math.round(haversineKm([g.lat, g.lng], [x.lat, x.lng]) / 10) * 10 })).sort((a, b) => a.km - b.km).slice(0, most);
+
+const LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+/** Months with one rating in words, "October to March". Empty when there are none. */
+export function monthsText(g: Destination, rating: "G" | "C" | "A"): string {
+  const on = LONG.map((_, i) => ratingIn(g, i + 1) === rating);
+  if (on.every(Boolean)) return "all year";
+  const runs = on.flatMap((yes, i) => {
+    if (!yes || on[(i + 11) % 12]) return [];
+    let end = i;
+    while (on[(end + 1) % 12]) end++;
+    return [end === i ? LONG[i] : `${LONG[i]} to ${LONG[end % 12]}`];
+  });
+  return runs.join(" and ");
+}
 export const guidesIn = (state: string) => GUIDES.filter((g) => g.state === state);
 export const COST_NOTE = "“From” prices are our estimate per person for two sharing: budget stay, food, local travel and a return government bus from the nearest big city. Island prices leave out the flight or ship.";
 

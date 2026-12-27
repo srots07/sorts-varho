@@ -1,8 +1,8 @@
-import type { Metadata } from "next";
+import { seo } from "@/lib/seo";
 import SiteShell from "@/components/SiteShell";
 import { CONTACT } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Terms – SORTS VAHRO" };
+export const metadata = seo("Terms of Use", "How to use SORTS VAHRO: plans are estimates, what to check before you go, bookings and map data.", "/terms");
 
 export default function Terms() {
   return (

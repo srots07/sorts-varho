@@ -134,3 +134,6 @@
   .scroll { max-height: none; overflow: visible; } .cover { color: #000; background: none !important; padding: 0 0 10px; }
   .day { break-inside: auto; } .day li { break-inside: avoid; }
 }
+
+/* For search engines and screen readers; the form below says the same to the eye. */
+.heading { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

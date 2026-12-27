@@ -1,8 +1,8 @@
-import type { Metadata } from "next";
+import { seo } from "@/lib/seo";
 import SiteShell from "@/components/SiteShell";
 import { CONTACT } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Privacy – SORTS VAHRO" };
+export const metadata = seo("Privacy", "What SORTS VAHRO stores about you, why, for how long and how to have it removed.", "/privacy");
 
 export default function Privacy() {
   return (

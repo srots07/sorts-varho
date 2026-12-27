@@ -5,9 +5,10 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  openGraph: { siteName: "SORTS VAHRO", type: "website", locale: "en_IN", images: ["/brand-full.png"] },
   title: "SORTS VAHRO – Explore Everywhere. Travel Smarter.",
   description: "Plan a complete trip anywhere in India: route, budget, stays, food, fuel, sights and safety.",
+  // From Google Search Console, to prove that the site is yours.
+  verification: { google: process.env.GOOGLE_SITE_VERIFICATION || undefined },
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0b4a3c" };
 

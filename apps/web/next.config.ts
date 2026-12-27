@@ -6,6 +6,9 @@ import type { NextConfig } from "next";
 const env = path.join(__dirname, "../../.env.local");
 if (existsSync(env)) process.loadEnvFile(env);
 
+// Without a set address, Vercel's own one is used. Otherwise search engines would be told the site is at localhost.
+if (!process.env.NEXT_PUBLIC_SITE_URL && process.env.VERCEL_PROJECT_PRODUCTION_URL) process.env.NEXT_PUBLIC_SITE_URL = `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
+
 // On Vercel a missing backend address would only show up as a broken planner, so stop the build instead.
 if (process.env.VERCEL && !process.env.NEXT_PUBLIC_API_URL) throw new Error("Set NEXT_PUBLIC_API_URL to the backend's address in the Vercel project settings.");
 

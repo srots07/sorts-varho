@@ -6,6 +6,7 @@ import styles from "@/components/explore/explore.module.css";
 import { iconFor, ICONS } from "@vahro/core/data/icons";
 import IndiaMap from "@/components/explore/IndiaMap";
 import PlaceSheet from "@/components/explore/PlaceSheet";
+import { guideHref } from "@/lib/guide";
 import Shell from "@/components/explore/Shell";
 import { photoOf } from "@/components/home/Cards";
 import { Icon } from "@/components/login/marks";
@@ -138,6 +139,11 @@ export default function ExploreIndia() {
             </div>
           </section>
         </div>
+
+        <section className={styles.panel} id="guides">
+          <div className={styles.head}><Icon path={ICONS.star} size={24} /><h2>All destination guides<small>Best time, places, food, cost and how to reach</small></h2></div>
+          <p className={styles.links}>{[...GUIDES].sort((a, b) => a.name.localeCompare(b.name)).map((g) => <Link key={g.name} href={guideHref(g.name)}>{g.name}</Link>)}</p>
+        </section>
       </main>
       {open && <PlaceSheet place={open} now={weather[open.name]} saved={saved.includes(open.name)} onSave={() => toggle(open.name)} onClose={() => setOpen(null)} />}
     </Shell>

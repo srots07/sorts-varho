@@ -3,6 +3,7 @@ import { adventuresFor } from "@vahro/core/data/adventures";
 import { MONTHS, rupees } from "@vahro/core/data/tripView";
 import { SEASON_NOTE } from "@vahro/core/data/destinations";
 import { COST_NOTE, ratingIn, RATING_WORDS, stay, type Guide } from "@vahro/core/data/explore";
+import { guideHref, planHref } from "@/lib/guide";
 import type { Now } from "@vahro/core/data/home";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
@@ -10,8 +11,6 @@ import { photoOf } from "../home/Cards";
 import { Icon } from "../login/marks";
 import styles from "./explore.module.css";
 import { ICONS } from "@vahro/core/data/icons";
-
-export const planHref = (name: string) => `/?for=${encodeURIComponent(name)}`;
 
 /* eslint-disable @next/next/no-img-element */
 /** Everything we know about one destination, over the page. */
@@ -47,6 +46,7 @@ export default function PlaceSheet({ place: g, now, saved, onSave, onClose }: { 
         <p className="muted">{COST_NOTE}</p>
         <div className={styles.actions}>
           <button type="button" aria-pressed={saved} onClick={onSave}><Icon path={ICONS.heart} size={16} /> {saved ? "Saved" : "Save"}</button>
+          <Link href={guideHref(g.name)}>Full guide</Link>
           <Link href={planHref(g.name)} className={styles.solid}>Plan Trip <Icon path={ICONS.bag} size={16} /></Link>
         </div>
       </div>
