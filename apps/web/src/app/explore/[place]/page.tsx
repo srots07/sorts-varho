@@ -11,7 +11,7 @@ import { adventuresFor } from "@vahro/core/data/adventures";
 import { SEASON_NOTE } from "@vahro/core/data/destinations";
 import { CIRCUITS, COST_NOTE, GROUPS, guideBySlug, GUIDES, guidesNear, monthsText, ratingIn, RATING_WORDS, slugOf, stay, type Guide } from "@vahro/core/data/explore";
 import { ICONS } from "@vahro/core/data/icons";
-import { PHOTO_CREDITS, photoFile } from "@vahro/core/data/photoCredits";
+import { bigPhotoFile, PHOTO_CREDITS, photoFile } from "@vahro/core/data/photoCredits";
 import { rulesFor } from "@vahro/core/data/rules";
 import { STATES } from "@vahro/core/data/states";
 import { mapsLink, MONTHS, rupees, time12 } from "@vahro/core/data/tripView";
@@ -22,13 +22,13 @@ export const dynamicParams = false;
 export const generateStaticParams = () => GUIDES.map((g) => ({ place: slugOf(g.name) }));
 
 const has = (g: Guide) => !!g.places?.length;
-const alt = (g: Guide) => `${g.name}, ${g.state}`;
+const alt = (g: Guide) => (g.state === g.name ? `${g.name}, India` : `${g.name}, ${g.state}`);
 
 export async function generateMetadata({ params }: Props) {
   const g = guideBySlug((await params).place);
   if (!g) return {};
   return seo(`${g.name} Trip Guide: Best Time, ${has(g) ? "Places to Visit" : "Food"} and Budget`,
-    `${g.about} Best months: ${monthsText(g, "G")}. Usual stay ${stay(g.days)}, from about ${rupees(g.cost)} a person.`, guideHref(g.name), `/${photoFile(g.name)}`);
+    `${g.about} Best months: ${monthsText(g, "G")}. Usual stay ${stay(g.days)}, from about ${rupees(g.cost)} a person.`, guideHref(g.name), `/${bigPhotoFile(g.name)}`);
 }
 
 /* eslint-disable @next/next/no-img-element */
@@ -41,7 +41,7 @@ export default async function PlacePage({ params }: Props) {
   const activities = [...new Set(adventuresFor(g.terrain).map((a) => a.category))].filter((c) => c !== "Recreation");
   const bus = STATES.find((s) => s.name === g.state), credit = PHOTO_CREDITS.find((c) => c.place === g.name);
   const kinds = Object.entries(GROUPS).filter(([, x]) => x.test(g)), circuits = CIRCUITS.filter((c) => c.stops.includes(g.name));
-  const url = SITE_URL + guideHref(g.name), photo = `${SITE_URL}/${photoFile(g.name)}`;
+  const url = SITE_URL + guideHref(g.name), photo = `${SITE_URL}/${bigPhotoFile(g.name)}`;
 
   return (
     <Shell>
@@ -53,8 +53,8 @@ export default async function PlacePage({ params }: Props) {
       <main className={styles.guide}>
         <nav className={styles.path} aria-label="Breadcrumb"><Link href="/">Home</Link> › <Link href="/explore">Explore India</Link> › <span aria-current="page">{g.name}</span></nav>
         <header className={styles.guideTop}>
-          <img src={`/${photoFile(g.name)}`} alt={alt(g)} fetchPriority="high" />
-          <div><h1>{g.name} trip guide</h1><p>{g.state}, India</p></div>
+          <img src={`/${bigPhotoFile(g.name)}`} width={1600} height={1067} alt={alt(g)} fetchPriority="high" />
+          <div><h1>{g.name} trip guide</h1><p>{g.state !== g.name && `${g.state}, `}India</p></div>
         </header>
         <div className={styles.guideBody}>
           <article>

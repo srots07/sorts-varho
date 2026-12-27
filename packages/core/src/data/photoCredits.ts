@@ -27,7 +27,7 @@ export const PHOTO_CREDITS: { place?: string; card?: true; text: string; url: st
   { place: "Shimla", text: "Shimla: Navneet Sharma, CC BY-SA 4.0, cropped", url: "https://commons.wikimedia.org/wiki/File:Landscape_of_Shimla_,_Himachal_Pradesh.jpg" },
   { place: "Rishikesh", text: "Rishikesh: VK1983, CC BY-SA 4.0, cropped", url: "https://commons.wikimedia.org/wiki/File:Trayambakeshwar_Temple_VK.jpg" },
   { place: "Agra", text: "Agra: Yann, CC BY-SA 4.0, cropped", url: "https://commons.wikimedia.org/wiki/File:Taj_Mahal,_Agra,_India.jpg" },
-  { place: "Varanasi", text: "Varanasi: Vyacheslav Argenberg, CC BY 4.0, cropped", url: "https://commons.wikimedia.org/wiki/File:Varanasi,_India,_Ghats,_Cremation_ceremony_in_progress.jpg" },
+  { place: "Varanasi", text: "Varanasi: Rickard Törnblad, CC BY-SA 4.0, cropped", url: "https://commons.wikimedia.org/wiki/File:Boats_on_the_Ganges_river_at_Munshi_Ghat,_Varanasi,_India_-_October_2014.jpg" },
   { place: "Amritsar", text: "Amritsar: Shubhashish, CC BY-SA 4.0, cropped", url: "https://commons.wikimedia.org/wiki/File:Golden_Temple_Amritsar_Gurudwara_(cropped).jpg" },
   { place: "Kurukshetra", text: "Kurukshetra: Sid Sharma5911, CC BY 4.0, cropped", url: "https://commons.wikimedia.org/wiki/File:Holy_pic_kkr.jpg" },
   { place: "Delhi", text: "Delhi: Marcin Białek, CC BY-SA 4.0, cropped", url: "https://commons.wikimedia.org/wiki/File:Jama_Masjid_2011.jpg" },
@@ -50,7 +50,7 @@ export const PHOTO_CREDITS: { place?: string; card?: true; text: string; url: st
   { place: "Aizawl", text: "Aizawl: The Crazy Biker, CC BY-SA 4.0, cropped", url: "https://commons.wikimedia.org/wiki/File:DowntownAizawl.png" },
   { place: "Agartala", text: "Agartala: Sharada Prasad CS, CC BY 2.0, cropped", url: "https://commons.wikimedia.org/wiki/File:Ujjayanta_palace_Tripura_State_Museum_Agartala_India.jpg" },
   { place: "Port Blair", text: "Port Blair: (WT-en) Prateek4 at English Wikivoyage, Public domain, cropped", url: "https://commons.wikimedia.org/wiki/File:View_from_South_Point,_(Port_Blair,_India).jpg" },
-  { place: "Lakshadweep", text: "Lakshadweep: Manvendra Bhangui from Chennai, India, CC BY-SA 2.0, cropped", url: "https://commons.wikimedia.org/wiki/File:A_beach_side_resort_at_Kadmat_Island,_Lakshadweep.jpg" },
+  { place: "Lakshadweep", text: "Lakshadweep: Lenish Namath, CC BY-SA 3.0, cropped", url: "https://commons.wikimedia.org/wiki/File:LakshadweepIsland.jpg" },
   { text: "Explore India banner: Hunny0047, CC BY-SA 4.0, cropped, colours warmed", url: "https://commons.wikimedia.org/wiki/File:The_Taj_Mahal_view_and_Yamuna_River_at_sunset_from_Agra_Fort,_Khas_Mahal_Palace.jpg" },
   { card: true, text: "Transport card: LuvsMG481, CC BY-SA 4.0, cropped", url: "https://commons.wikimedia.org/wiki/File:2023_Mahindra_XUV700_AX7L_front.jpg" },
   { card: true, text: "Fuel and EV card: Timothy A. Gonsalves, CC BY-SA 4.0, cropped", url: "https://commons.wikimedia.org/wiki/File:EV_Charging_Station_Idukki_Dam_Park_Nov23_A7C_08066.jpg" },
@@ -65,6 +65,9 @@ export const PHOTO_CREDITS: { place?: string; card?: true; text: string; url: st
   { card: true, text: "Food card: VinPrasad, CC BY-SA 4.0, cropped", url: "https://commons.wikimedia.org/wiki/File:Tradtional_Thali.jpg" },
   { card: true, text: "Adventure card: Nevit Dilmen ( talk ), CC BY-SA 3.0, cropped", url: "https://commons.wikimedia.org/wiki/File:Paragliding_1350361.jpg" },
 ];
+
+/** The same picture in a large size, for the top of the guide page and for link previews. */
+export const bigPhotoFile = (name: string) => photoFile(name)?.replace("dest-", "guide-") ?? null;
 
 /** File name of a destination's picture, or null if there is none. */
 export const photoFile = (name: string) =>
