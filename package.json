@@ -11,7 +11,6 @@
     "dev": "node scripts/dev.mjs",
     "dev:api": "npm run dev -w @vahro/api",
     "dev:web": "npm run dev -w @vahro/web",
-    "dev:mobile": "npm start --prefix apps/mobile",
     "start:api": "npm run start -w @vahro/api",
     "start:web": "npm run start -w @vahro/web",
     "build": "npm run build -w @vahro/web",

@@ -7,8 +7,8 @@ const seen = new Map<string, { from: number; n: number }>();
 
 /** Behind a hosting company every visitor seems to come from its proxy; CLIENT_IP_HEADER names the header with the real address. */
 function visitor(c: Context) {
-  const header = process.env.CLIENT_IP_HEADER;
-  const real = (header && c.req.header(header)) || (header && c.req.header("x-forwarded-for")?.split(",").at(-1)?.trim());
+  const header = process.env.CLIENT_IP_HEADER?.trim();
+  const real = header ? c.req.header(header)?.trim() : undefined;
   if (real) return real;
   try { return getConnInfo(c).remote.address ?? "unknown"; } catch { return "unknown"; }
 }

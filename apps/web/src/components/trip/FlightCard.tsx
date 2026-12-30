@@ -57,7 +57,7 @@ export default function FlightCard({ data, flight, plan, busy, onAir }: { data: 
           );
         })}
       </ol>
-      <a className={styles.search} href={flightLink(a.code, b.code, day)} target="_blank" rel="noreferrer">See real flights {a.code} → {b.code} on {shortDay(day)}</a>
+      <a className={styles.search} href={flightLink(a.code, b.code, day)} target="_blank" rel="noopener noreferrer">See real flights {a.code} → {b.code} on {shortDay(day)}</a>
       {roadAsFast(flight) && <p className="note">Going by road may take about the same time as this flight, or less, and costs less.</p>}
       <p className={styles.hint}>Flight times and fares here are estimates. We do not have airline timetables, so check that a flight runs on your day before you book anything else. Airport list: OurAirports, {AIRPORTS_CHECKED}.</p>
     </section>

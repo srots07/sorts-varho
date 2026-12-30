@@ -1,6 +1,7 @@
 /** District warnings of the India Meteorological Department, for today and the next four days. */
 import type { DistrictWarnings } from "@vahro/core/api";
 import type { Point } from "@vahro/core/engine/types";
+import { addDays } from "@vahro/core/engine/plan";
 import { getJson, HOUR } from "./http";
 import { key } from "./keys";
 
@@ -18,7 +19,6 @@ const issued = (text: string) => {
   const iso = /^(\d{4})-(\d\d)-(\d\d)/.exec(text), local = /^(\d\d)[-/](\d\d)[-/](\d{4})/.exec(text);
   return iso ? `${iso[1]}-${iso[2]}-${iso[3]}` : local ? `${local[3]}-${local[2]}-${local[1]}` : null;
 };
-const addDays = (date: string, n: number) => new Date(Date.parse(date) + n * 24 * HOUR).toISOString().slice(0, 10);
 
 /** null: not connected, or the district is not certain. An empty list: IMD has no warning for these days. */
 export async function districtWarnings(at: Point, start: string, end: string): Promise<DistrictWarnings | null> {

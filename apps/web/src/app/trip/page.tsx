@@ -47,6 +47,7 @@ function Trip() {
   const data = useMemo(() => planned && { ...planned, plans: planned.plans.map((p) => withEdits(p, planned.input, budget.mine)) }, [planned, budget.mine]);
   const [poi, setPoi] = useState<PoiState>({ loading: false, pois: [], failed: 0 });
   const [error, setError] = useState("");
+  const [offlineAt, setOfflineAt] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
   const [tier, setTier] = useState<Tier>("balanced");
@@ -87,10 +88,12 @@ function Trip() {
     planOf.current = "";
     setLive(false);
     setError("");
+    setOfflineAt(null);
     setEditing(!trip);
     setForm(trip ?? { ...DEFAULTS, startDate: nextWeek() });
     if (!trip || !allowed) return;
     setBusy(true);
+    const cacheKey = `vahro:last-trip:${query}`;
     (async () => {
       try {
         const res = await post("/api/plan", trip);
@@ -99,9 +102,24 @@ function Trip() {
         if (!res.ok) { setError(body.error); setEditing(true); return; }
         setData(body);
         planOf.current = same;
+        try { localStorage.setItem(cacheKey, JSON.stringify({ savedAt: new Date().toISOString(), data: body })); } catch { /* quota or SSR */ }
         loadPois(body, id);
       } catch {
-        if (id === request.current) { setError("Could not reach the server. Check your connection and try again."); setEditing(true); }
+        if (id !== request.current) return;
+        try {
+          const raw = localStorage.getItem(cacheKey);
+          if (raw) {
+            const cached = JSON.parse(raw) as { savedAt?: string; data?: TripData };
+            if (cached?.data) {
+              setData(cached.data);
+              setOfflineAt(cached.savedAt ?? new Date().toISOString());
+              planOf.current = same;
+              return;
+            }
+          }
+        } catch { /* ignore storage errors */ }
+        setError("Could not reach the server. Check your connection and try again.");
+        setEditing(true);
       } finally {
         if (id === request.current) setBusy(false);
       }

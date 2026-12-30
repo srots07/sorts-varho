@@ -238,9 +238,18 @@ export default function PlanMap({ data, plan, poi, routes, busy, onUse, onAir, o
   }, [map, points, show]);
 
   const fullscreen = () => (document.fullscreenElement ? document.exitFullscreen() : wrap.current?.requestFullscreen());
+  const activeAlerts = (data.alerts ?? []).filter((a) => a.colour === "red" || a.colour === "orange");
+  const activeWarnings = (data.warnings?.days ?? []).filter((d) => d.colour === "red" || d.colour === "orange");
+  const alertCount = activeAlerts.length + activeWarnings.length;
 
   return (
     <div className={styles.mapArea} ref={wrap}>
+      {alertCount > 0 && (
+        <div className="note bad" role="status">
+          <b>Route weather/disaster alert ({alertCount}):</b>{" "}
+          {activeAlerts[0]?.type ?? activeWarnings[0]?.text}
+        </div>
+      )}
       <div className={styles.chips}>
         <button type="button" aria-pressed={show === "all"} onClick={() => pick("all")}><Icon path="M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z" size={16} /> All</button>
         {KINDS.map(([kind, label, colour, path]) => (

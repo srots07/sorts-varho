@@ -32,8 +32,7 @@ export async function planTrip(req: Request) {
     return fail(e instanceof Error ? e.message : "Bad request");
   }
   try {
-    const from = await locate(input.from);
-    const to = await locate(input.to);
+    const [from, to] = await Promise.all([locate(input.from), locate(input.to)]);
     if (!from) return fail(`Could not find "${input.from}" in India.`);
     if (!to) return fail(`Could not find "${input.to}" in India.`);
 

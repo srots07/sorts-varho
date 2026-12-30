@@ -2,6 +2,7 @@
 import type { TripData } from "@vahro/core/api";
 import { rupees, shortDay } from "@vahro/core/data/tripView";
 import { amountOf, editKey, KINDS, spending, waysToSave, type Edits, type Way } from "@vahro/core/engine/myBudget";
+import { splitBudget } from "@vahro/core/engine/splitBudget";
 import type { CostId, CostLine, Mode, Plan, Tier } from "@vahro/core/engine/types";
 import { useState } from "react";
 import type { BudgetStore } from "@/lib/useBudget";
@@ -92,7 +93,13 @@ export default function Budget({ data, plan, limit, budget, onTier, onMode }: {
           </tr>
         ))}
         <tr><td><b>Total</b></td><td className="num">{rupees(plan.total)}</td></tr>
-        <tr><td>Per person</td><td className="num">{rupees(plan.perPerson)}</td></tr>
+        <tr><td>Per person</td><td className="num">{rupees(splitBudget({
+          transport: plan.costs.find((c) => c.id === "travel")?.amount ?? 0,
+          stay: plan.costs.find((c) => c.id === "stay")?.amount ?? 0,
+          food: plan.costs.find((c) => c.id === "food")?.amount ?? 0,
+          total: plan.total,
+          travelers: data.input.men + data.input.women + data.input.children + data.input.seniors,
+        }).total)}</td></tr>
         <tr><td>Per day</td><td className="num">{rupees(plan.total / plan.days)}</td></tr>
         <tr><td><b>My budget</b></td><td className="num"><Money label="My budget" value={limit} onChange={setLimit} /></td></tr>
       </tbody></table>

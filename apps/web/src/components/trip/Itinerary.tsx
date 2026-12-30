@@ -1,6 +1,9 @@
 "use client";
 import type { Poi, PoiState, TripData } from "@vahro/core/api";
 import { LOOK, MONTHS, mapsLink, nearestPlace, rupees, shortDay, time12 } from "@vahro/core/data/tripView";
+import { buildBookingLinks } from "@vahro/core/engine/bookingLinks";
+import { assessDepartureWindow } from "@vahro/core/engine/departureWindow";
+import { addDays } from "@vahro/core/engine/plan";
 import type { Item, Plan, Tier } from "@vahro/core/engine/types";
 import { photoOf } from "../home/Cards";
 import { Icon } from "../login/marks";
@@ -22,6 +25,18 @@ export default function Itinerary({ data, poi, plan, onTier, tab, onTab, budget,
   const { men, women, children, seniors } = data.input;
   const people = men + women + children + seniors;
   const season = data.season;
+  const book = buildBookingLinks({
+    from: data.from.name,
+    to: data.to.name,
+    startDate: data.input.startDate,
+    endDate: addDays(data.input.startDate, Math.max(1, plan.nights)),
+  });
+  const departure = assessDepartureWindow({
+    startDate: data.input.startDate,
+    weather: data.weather,
+    warnings: data.warnings,
+    alerts: data.alerts,
+  });
 
   const share = async () => {
     const title = `${data.from.name} to ${data.to.name} trip`;
@@ -56,6 +71,20 @@ export default function Itinerary({ data, poi, plan, onTier, tab, onTab, budget,
           </button>
         ))}
       </div>
+
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", padding: "0.25rem 0" }} aria-label="Book trip">
+        <a href={book.trains} target="_blank" rel="noopener noreferrer">Book Trains</a>
+        <a href={book.flights} target="_blank" rel="noopener noreferrer">Book Flights</a>
+        <a href={book.buses} target="_blank" rel="noopener noreferrer">Book Buses</a>
+        <a href={book.stays} target="_blank" rel="noopener noreferrer">Book Stays</a>
+      </div>
+
+      {departure.status === "caution" && (
+        <div className={departure.severity === "red" ? "note bad" : "note"} role="status">
+          <b>Best Departure Window:</b> {departure.severity?.toUpperCase()} alert on {data.input.startDate} ({departure.reason})
+          {departure.suggestedDate ? ` — next clear day: ${departure.suggestedDate}` : ""}
+        </div>
+      )}
 
       {data.flight ? (["toAirport", "toPlace"] as const).map((leg) => (
         <button type="button" key={leg} className={styles.startTrip} onClick={() => onLive(leg)}><Icon path="M3 11l18-8-8 18-2-8z" size={19} /> {leg === "toAirport" ? `${data.from.name} → ${data.flight!.from.code} airport` : `${data.flight!.to.code} airport → ${data.to.name}`} <small>live road map</small></button>

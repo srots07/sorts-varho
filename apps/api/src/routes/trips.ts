@@ -61,3 +61,39 @@ export async function deleteTrip(req: Request, id: string) {
   const res = await fetch(`${s.table}?id=eq.${id}`, { method: "DELETE", headers: s.headers });
   return res.ok ? reply({ ok: true }) : failed(res);
 }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function toggleShare(req: Request, id: string) {
+  const s = await signedIn(req);
+  if (s.error) return s.error;
+  if (!UUID.test(id)) return reply({ error: "Unknown trip." }, 400);
+  const body = (await req.json().catch(() => null)) as { is_public?: unknown } | null;
+  if (typeof body?.is_public !== "boolean") return reply({ error: "is_public must be a boolean." }, 400);
+
+  const res = await fetch(`${s.table}?id=eq.${id}&select=is_public,share_token`, {
+    method: "PATCH",
+    headers: { ...s.headers, Prefer: "return=representation" },
+    body: JSON.stringify({ is_public: body.is_public }),
+  });
+  if (!res.ok) return failed(res);
+  const rows = (await res.json()) as Array<{ is_public: boolean; share_token: string }>;
+  if (!rows.length) return reply({ error: "Trip not found." }, 404);
+  return reply(rows[0]);
+}
+
+export async function getSharedTrip(token: string) {
+  if (!UUID.test(token)) return reply({ error: "Invalid share token." }, 400);
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !key) return reply({ error: "Accounts are not set up on the server yet." }, 503);
+
+  const res = await fetch(
+    `${url}/rest/v1/trips?share_token=eq.${token}&is_public=eq.true&select=id,input,created_at&limit=1`,
+    { headers: { apikey: key, "Content-Type": "application/json" } },
+  );
+  if (!res.ok) return failed(res);
+  const rows = (await res.json()) as Array<{ id: string; input: unknown; created_at: string }>;
+  if (!rows.length) return reply({ error: "Shared trip not found." }, 404);
+  return reply(rows[0]);
+}

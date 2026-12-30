@@ -8,13 +8,16 @@ import { findMore } from "./routes/more";
 import { findPlaces } from "./routes/places";
 import { planTrip } from "./routes/plan";
 import { findRoutes } from "./routes/routes";
-import { deleteTrip, listTrips, saveTrip } from "./routes/trips";
+import { deleteTrip, getSharedTrip, listTrips, saveTrip, toggleShare } from "./routes/trips";
 
 export const app = new Hono();
 
 // Only the website's address may call from a browser. Phone apps are not affected by CORS.
 // With no WEB_ORIGIN set (development), the website may also be opened from this computer's address on the home network.
 const allowed = process.env.WEB_ORIGIN?.split(",").map((s) => s.trim()).filter(Boolean);
+if (process.env.NODE_ENV === "production" && !allowed?.length) {
+  throw new Error("WEB_ORIGIN must be set in production.");
+}
 const NEARBY = /^http:\/\/(localhost|127\.0\.0\.1|10(\.\d{1,3}){3}|192\.168(\.\d{1,3}){2}|172\.(1[6-9]|2\d|3[01])(\.\d{1,3}){2}):3000$/;
 app.use("*", cors({
   origin: allowed?.length ? allowed : (origin) => (process.env.NODE_ENV !== "production" && NEARBY.test(origin) ? origin : "http://localhost:3000"),
@@ -38,4 +41,6 @@ app.post("/api/more-places", limit(20), (c) => findMore(c.req.raw));
 app.use("/api/trips/*", limit(60));
 app.get("/api/trips", (c) => listTrips(c.req.raw));
 app.post("/api/trips", (c) => saveTrip(c.req.raw));
+app.patch("/api/trips/:id/share", (c) => toggleShare(c.req.raw, c.req.param("id")));
+app.get("/api/trips/shared/:token", (c) => getSharedTrip(c.req.param("token")));
 app.delete("/api/trips/:id", (c) => deleteTrip(c.req.raw, c.req.param("id")));
