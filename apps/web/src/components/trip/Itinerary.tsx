@@ -1,4 +1,5 @@
 "use client";
+import { useState } from "react";
 import type { Poi, PoiState, TripData } from "@vahro/core/api";
 import { LOOK, MONTHS, mapsLink, nearestPlace, rupees, shortDay, time12 } from "@vahro/core/data/tripView";
 import { buildBookingLinks } from "@vahro/core/engine/bookingLinks";
@@ -7,6 +8,8 @@ import { addDays } from "@vahro/core/engine/plan";
 import type { Item, Plan, Tier } from "@vahro/core/engine/types";
 import { photoOf } from "../home/Cards";
 import { Icon } from "../login/marks";
+import FeedbackCard from "./FeedbackCard";
+import TripChecklist from "./TripChecklist";
 import styles from "./trip.module.css";
 
 /** The two road parts of a trip by air. */
@@ -22,6 +25,7 @@ export default function Itinerary({ data, poi, plan, onTier, tab, onTab, budget,
   data: TripData; poi: PoiState; plan: Plan; onTier: (t: Tier) => void; tab: LeftTab; onTab: (t: LeftTab) => void;
   budget: React.ReactNode; notice: string; onSave: () => void; onEdit: () => void; onLive: (leg?: AirLeg) => void;
 }) {
+  const [planB, setPlanB] = useState(false);
   const { men, women, children, seniors } = data.input;
   const people = men + women + children + seniors;
   const season = data.season;
@@ -37,6 +41,9 @@ export default function Itinerary({ data, poi, plan, onTier, tab, onTab, budget,
     warnings: data.warnings,
     alerts: data.alerts,
   });
+  const hasWeatherRisk =
+    departure.status === "caution" ||
+    (data.weather ?? []).some((w) => w.rain >= 20);
 
   const share = async () => {
     const title = `${data.from.name} to ${data.to.name} trip`;
@@ -83,6 +90,19 @@ export default function Itinerary({ data, poi, plan, onTier, tab, onTab, budget,
         <div className={departure.severity === "red" ? "note bad" : "note"} role="status">
           <b>Best Departure Window:</b> {departure.severity?.toUpperCase()} alert on {data.input.startDate} ({departure.reason})
           {departure.suggestedDate ? ` — next clear day: ${departure.suggestedDate}` : ""}
+        </div>
+      )}
+
+      {hasWeatherRisk && (
+        <div style={{ margin: "0.35rem 0" }}>
+          <button type="button" aria-pressed={planB} onClick={() => setPlanB(!planB)}>
+            {planB ? "Hide Plan B: Rain / Alert Backup" : "Plan B: Rain / Alert Backup"}
+          </button>
+          {planB && (
+            <div className="note" style={{ marginTop: "0.4rem" }}>
+              <b>Backup tips:</b> Prioritize indoor sights, museums, and local cafes; keep extra highway buffer time; and check the alternate transport links above if roads are affected.
+            </div>
+          )}
         </div>
       )}
 
@@ -142,6 +162,12 @@ export default function Itinerary({ data, poi, plan, onTier, tab, onTab, budget,
         <button type="button" onClick={share}><Icon path="M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M8.600 13.500l6.800 4 M15.400 6.500l-6.800 4" size={17} /> Share</button>
         <button type="button" onClick={exportPdf}><Icon path="M12 15V3 M8 7l4-4 4 4 M5 12v8h14v-8" size={17} /> Export PDF</button>
       </div>
+      <FeedbackCard routeSummary={`${data.from.name} to ${data.to.name}`} />
+      <TripChecklist
+        storageKey={`vahro:checklist:${data.from.name}:${data.to.name}:${data.input.startDate}`}
+        mode={data.input.mode}
+        hasWeatherRisk={hasWeatherRisk}
+      />
     </section>
   );
 }

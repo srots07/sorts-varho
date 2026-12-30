@@ -8,6 +8,7 @@ import { findMore } from "./routes/more";
 import { findPlaces } from "./routes/places";
 import { planTrip } from "./routes/plan";
 import { findRoutes } from "./routes/routes";
+import { submitPlaceReport, submitPlanFeedback } from "./routes/feedback";
 import { deleteTrip, getSharedTrip, listTrips, saveTrip, toggleShare } from "./routes/trips";
 
 export const app = new Hono();
@@ -43,4 +44,6 @@ app.get("/api/trips", (c) => listTrips(c.req.raw));
 app.post("/api/trips", (c) => saveTrip(c.req.raw));
 app.patch("/api/trips/:id/share", (c) => toggleShare(c.req.raw, c.req.param("id")));
 app.get("/api/trips/shared/:token", (c) => getSharedTrip(c.req.param("token")));
+app.post("/api/feedback/plan", limit(20), (c) => submitPlanFeedback(c.req.raw));
+app.post("/api/feedback/place", limit(20), (c) => submitPlaceReport(c.req.raw));
 app.delete("/api/trips/:id", (c) => deleteTrip(c.req.raw, c.req.param("id")));

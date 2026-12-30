@@ -102,6 +102,24 @@ export default function SearchCard({ value, onChange, onSubmit, busy, error, tab
         </button>
       </div>
 
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", marginBottom: "0.65rem" }} role="group" aria-label="Quick trip presets">
+        {[
+          { label: "Weekend Road Trip", mode: "car" as Mode, patch: { days: 3, men: 2, women: 0, children: 0, seniors: 0 } },
+          { label: "Family Train Trip", mode: "train" as Mode, patch: { days: 5, men: 2, women: 2, children: 1, seniors: 0 } },
+          { label: "EV Highway Drive", mode: "ev" as Mode, patch: { days: 3, men: 2, women: 0, children: 0, seniors: 0 } },
+          { label: "Solo Budget", mode: "bus" as Mode, patch: { days: 4, men: 1, women: 0, children: 0, seniors: 0, budget: 8000 } },
+        ].map((p) => (
+          <button
+            key={p.label}
+            type="button"
+            className="chip"
+            onClick={() => onChange({ ...value, ...withMode(p.mode, value.fuel), ...p.patch })}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+
       <div className="fields">
         <div className="box from"><Icon path={PIN} />
           <label>{placeLabel("From", value.from)}<input required list="places" placeholder="City or full address" value={placeName(value.from)} onChange={(e) => set({ from: e.target.value })} /></label>
