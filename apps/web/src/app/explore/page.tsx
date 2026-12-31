@@ -6,6 +6,7 @@ import styles from "@/components/explore/explore.module.css";
 import { iconFor, ICONS } from "@vahro/core/data/icons";
 import IndiaMap from "@/components/explore/IndiaMap";
 import PlaceSheet from "@/components/explore/PlaceSheet";
+import WeekendEscapeFinder from "@/components/explore/WeekendEscapeFinder";
 import { guideHref } from "@/lib/guide";
 import Shell from "@/components/explore/Shell";
 import { photoOf } from "@/components/home/Cards";

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { DICT, useLang } from "@/lib/i18n";
 
 interface CheckItem {
   id: string;
@@ -26,6 +27,10 @@ export default function TripChecklist({
   const [items, setItems] = useState<CheckItem[]>(defaults);
   const [notes, setNotes] = useState("");
   const [draft, setDraft] = useState("");
+  const [refInput, setRefInput] = useState("");
+  const [pnr, setPnr] = useState<string | null>(null);
+  const [lang] = useLang();
+  const t = DICT[lang];
 
   useEffect(() => {
     try {
@@ -69,10 +74,23 @@ export default function TripChecklist({
     persist(items, val);
   };
 
+  const addBookingRef = (e: React.FormEvent) => {
+    e.preventDefault();
+    const raw = refInput.trim();
+    if (!raw) return;
+    const pnrMatch = /\b(\d{10})\b/.exec(raw);
+    const flightMatch = /\b([A-Z0-9]{2}\s?\d{3,4})\b/i.exec(raw);
+    const tag = pnrMatch ? `PNR ${pnrMatch[1]}` : flightMatch ? `Flight ${flightMatch[1].toUpperCase()}` : raw;
+    if (pnrMatch) setPnr(pnrMatch[1]);
+    const nextNotes = notes ? `${notes}\n${tag}` : tag;
+    updateNotes(nextNotes);
+    setRefInput("");
+  };
+
   return (
     <details style={{ marginTop: "0.75rem", padding: "0.65rem", border: "1px solid var(--line)", borderRadius: 12 }}>
       <summary style={{ cursor: "pointer", fontWeight: 600 }}>
-        Pre-Trip Checklist &amp; Personal Notes ({items.filter((i) => i.done).length}/{items.length})
+        {t.checklist} ({items.filter((i) => i.done).length}/{items.length})
       </summary>
       <ul style={{ listStyle: "none", padding: 0, margin: "0.6rem 0", display: "grid", gap: "0.35rem" }}>
         {items.map((it) => (
@@ -88,6 +106,15 @@ export default function TripChecklist({
         <input type="text" placeholder="Add checklist item..." value={draft} onChange={(e) => setDraft(e.target.value)} />
         <button type="submit">Add</button>
       </form>
+      <form onSubmit={addBookingRef} style={{ display: "flex", gap: "0.4rem", marginBottom: "0.6rem" }}>
+        <input type="text" placeholder="Paste PNR, flight no., or hotel ref..." value={refInput} onChange={(e) => setRefInput(e.target.value)} />
+        <button type="submit">Save Ref</button>
+      </form>
+      {pnr && (
+        <p style={{ margin: "0 0 0.5rem", fontSize: "0.85rem" }}>
+          Detected PNR <b>{pnr}</b> — <a href="https://www.indianrail.gov.in/enquiry/PNR/PnrEnquiry.html" target="_blank" rel="noopener noreferrer">Check IRCTC PNR status</a>
+        </p>
+      )}
       <label style={{ display: "grid", gap: "0.25rem" }}>
         Personal Notes
         <textarea

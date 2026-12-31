@@ -9,7 +9,7 @@ import { findPlaces } from "./routes/places";
 import { planTrip } from "./routes/plan";
 import { findRoutes } from "./routes/routes";
 import { submitPlaceReport, submitPlanFeedback } from "./routes/feedback";
-import { deleteTrip, getSharedTrip, listTrips, saveTrip, toggleShare } from "./routes/trips";
+import { addCollab, addVote, deleteTrip, getSharedTrip, listCollab, listTrips, listVotes, saveTrip, toggleCollab, toggleShare } from "./routes/trips";
 
 export const app = new Hono();
 
@@ -44,6 +44,11 @@ app.get("/api/trips", (c) => listTrips(c.req.raw));
 app.post("/api/trips", (c) => saveTrip(c.req.raw));
 app.patch("/api/trips/:id/share", (c) => toggleShare(c.req.raw, c.req.param("id")));
 app.get("/api/trips/shared/:token", (c) => getSharedTrip(c.req.param("token")));
+app.get("/api/trips/shared/:token/collab", limit(30), (c) => listCollab(c.req.param("token")));
+app.post("/api/trips/shared/:token/collab", limit(30), (c) => addCollab(c.req.raw, c.req.param("token")));
+app.patch("/api/trips/shared/:token/collab", limit(30), (c) => toggleCollab(c.req.raw, c.req.param("token")));
+app.get("/api/trips/shared/:token/votes", limit(30), (c) => listVotes(c.req.param("token")));
+app.post("/api/trips/shared/:token/votes", limit(30), (c) => addVote(c.req.raw, c.req.param("token")));
 app.post("/api/feedback/plan", limit(20), (c) => submitPlanFeedback(c.req.raw));
 app.post("/api/feedback/place", limit(20), (c) => submitPlaceReport(c.req.raw));
 app.delete("/api/trips/:id", (c) => deleteTrip(c.req.raw, c.req.param("id")));

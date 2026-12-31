@@ -1,14 +1,20 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { DICT, useLang } from "@/lib/i18n";
 import type { Poi, PoiState, TripData } from "@vahro/core/api";
 import { LOOK, MONTHS, mapsLink, nearestPlace, rupees, shortDay, time12 } from "@vahro/core/data/tripView";
 import { buildBookingLinks } from "@vahro/core/engine/bookingLinks";
 import { assessDepartureWindow } from "@vahro/core/engine/departureWindow";
+import { calculateRouteScore } from "@vahro/core/engine/routeScore";
+import { estimateEvRange } from "@vahro/core/engine/evRange";
 import { addDays } from "@vahro/core/engine/plan";
 import type { Item, Plan, Tier } from "@vahro/core/engine/types";
 import { photoOf } from "../home/Cards";
 import { Icon } from "../login/marks";
 import FeedbackCard from "./FeedbackCard";
+import ExpenseTracker from "./ExpenseTracker";
+import LiveWatch from "./LiveWatch";
+import ReportPlaceButton from "./ReportPlaceButton";
 import TripChecklist from "./TripChecklist";
 import styles from "./trip.module.css";
 
@@ -26,6 +32,25 @@ export default function Itinerary({ data, poi, plan, onTier, tab, onTab, budget,
   budget: React.ReactNode; notice: string; onSave: () => void; onEdit: () => void; onLive: (leg?: AirLeg) => void;
 }) {
   const [planB, setPlanB] = useState(false);
+  const [copiedWa, setCopiedWa] = useState(false);
+  const [offlinePackSaved, setOfflinePackSaved] = useState(false);
+  const [lang] = useLang();
+  const t = DICT[lang];
+  const editStorageKey = `vahro:itinerary:${data.from.name}:${data.to.name}:${data.input.startDate}:${plan.tier}`;
+  const [dayEdits, setDayEdits] = useState<Record<number, { order?: number[]; removed?: number[]; added?: string[] }>>({});
+  const [customStop, setCustomStop] = useState<Record<number, string>>({});
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(editStorageKey);
+      setDayEdits(raw ? JSON.parse(raw) : {});
+    } catch { setDayEdits({}); }
+  }, [editStorageKey]);
+
+  const saveDayEdits = (next: Record<number, { order?: number[]; removed?: number[]; added?: string[] }>) => {
+    setDayEdits(next);
+    try { localStorage.setItem(editStorageKey, JSON.stringify(next)); } catch { /* ignore */ }
+  };
   const { men, women, children, seniors } = data.input;
   const people = men + women + children + seniors;
   const season = data.season;
@@ -44,6 +69,13 @@ export default function Itinerary({ data, poi, plan, onTier, tab, onTab, budget,
   const hasWeatherRisk =
     departure.status === "caution" ||
     (data.weather ?? []).some((w) => w.rain >= 20);
+  const readiness = calculateRouteScore({
+    weather: data.weather,
+    warnings: data.warnings,
+    alerts: data.alerts,
+    air: data.air,
+  });
+  const evEst = data.input.mode === "ev" ? estimateEvRange({ distanceKm: data.route.distanceKm }) : null;
 
   const share = async () => {
     const title = `${data.from.name} to ${data.to.name} trip`;
@@ -70,6 +102,16 @@ export default function Itinerary({ data, poi, plan, onTier, tab, onTab, budget,
         </div>
         <button type="button" onClick={onEdit}>Edit</button>
       </div>
+
+      <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", margin: "0.35rem 0" }}>
+        <span className="chip">{t.routeReadiness}: {readiness.score}/100 ({readiness.label})</span>
+      </div>
+
+      {evEst && (
+        <div className="note ok" style={{ margin: "0.35rem 0" }}>
+          <b>EV Range &amp; Charging:</b> {evEst.advice}
+        </div>
+      )}
 
       <div className={styles.tiers} role="group" aria-label="Choose a plan">
         {data.plans.map((p) => (
@@ -117,7 +159,37 @@ export default function Itinerary({ data, poi, plan, onTier, tab, onTab, budget,
       </div>
 
       <div className={styles.scroll}>
-        {tab === "Itinerary" && plan.schedule.map((d, i) => (
+        {tab === "Itinerary" && Object.keys(dayEdits).length > 0 && (
+          <div style={{ textAlign: "right", marginBottom: "0.35rem" }}>
+            <button type="button" onClick={() => saveDayEdits({})} style={{ fontSize: "0.8rem", padding: "0.2rem 0.5rem" }}>
+              Reset itinerary
+            </button>
+          </div>
+        )}
+        {tab === "Itinerary" && plan.schedule.map((d, i) => {
+          const ed = dayEdits[d.n] ?? {};
+          const removed = new Set(ed.removed ?? []);
+          const baseOrder = ed.order ?? d.items.map((_, idx) => idx);
+          const visibleIdx = baseOrder.filter((idx) => !removed.has(idx) && d.items[idx]);
+          const move = (pos: number, dir: -1 | 1) => {
+            const target = pos + dir;
+            if (target < 0 || target >= visibleIdx.length) return;
+            const nextOrder = [...visibleIdx];
+            [nextOrder[pos], nextOrder[target]] = [nextOrder[target], nextOrder[pos]];
+            saveDayEdits({ ...dayEdits, [d.n]: { ...ed, order: nextOrder } });
+          };
+          const removeStop = (origIdx: number) => {
+            saveDayEdits({ ...dayEdits, [d.n]: { ...ed, removed: [...(ed.removed ?? []), origIdx] } });
+          };
+          const addCustom = (e: React.FormEvent) => {
+            e.preventDefault();
+            const txt = (customStop[d.n] ?? "").trim();
+            if (!txt) return;
+            saveDayEdits({ ...dayEdits, [d.n]: { ...ed, added: [...(ed.added ?? []), txt] } });
+            setCustomStop({ ...customStop, [d.n]: "" });
+          };
+
+          return (
           <details className={styles.day} key={`${plan.tier}-${d.n}`} open={i === 0}>
             <summary>
               <b>Day {d.n}</b><time>{shortDay(d.date)}</time>
@@ -125,19 +197,49 @@ export default function Itinerary({ data, poi, plan, onTier, tab, onTab, budget,
               <Icon path="M7 10l5 5 5-5" size={16} />
             </summary>
             <ol>
-              {d.items.map((item, k) => {
+              {visibleIdx.map((origIdx, pos) => {
+                const item = d.items[origIdx];
                 const [path, colour] = LOOK[item.type];
                 return (
-                  <li key={k}>
+                  <li key={`${origIdx}-${pos}`}>
                     <i style={{ color: colour }}><Icon path={path} size={19} /></i>
                     <time>{time12(item.start)}</time>
-                    <div>{item.title}{!!item.km && <small> · km {item.km}</small>}{item.note && <p>{item.note}</p>}<Nearest item={item} pois={poi.pois} /></div>
+                    <div>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.35rem" }}>
+                        <span>{item.title}{!!item.km && <small> · km {item.km}</small>}</span>
+                        <span style={{ display: "inline-flex", gap: "0.2rem" }}>
+                          <button type="button" aria-label="Move up" onClick={() => move(pos, -1)} disabled={pos === 0} style={{ padding: "0 0.3rem", fontSize: "0.75rem" }}>↑</button>
+                          <button type="button" aria-label="Move down" onClick={() => move(pos, 1)} disabled={pos === visibleIdx.length - 1} style={{ padding: "0 0.3rem", fontSize: "0.75rem" }}>↓</button>
+                          <button type="button" aria-label="Remove stop" onClick={() => removeStop(origIdx)} style={{ padding: "0 0.3rem", fontSize: "0.75rem" }}>×</button>
+                        </span>
+                      </div>
+                      {item.note && <p>{item.note}</p>}
+                      <Nearest item={item} pois={poi.pois} />
+                      {item.type === "sight" && <ReportPlaceButton placeName={item.title} destination={data.to.name} />}
+                    </div>
                   </li>
                 );
               })}
+              {(ed.added ?? []).map((label, idx) => (
+                <li key={`custom-${idx}`}>
+                  <i style={{ color: "var(--brand)" }}><Icon path="M12 5v14 M5 12h14" size={17} /></i>
+                  <time>Custom</time>
+                  <div>{label}</div>
+                </li>
+              ))}
             </ol>
+            <form onSubmit={addCustom} style={{ display: "flex", gap: "0.35rem", marginTop: "0.4rem" }}>
+              <input
+                type="text"
+                placeholder="+ Add custom stop..."
+                value={customStop[d.n] ?? ""}
+                onChange={(e) => setCustomStop({ ...customStop, [d.n]: e.target.value })}
+              />
+              <button type="submit">Add</button>
+            </form>
           </details>
-        ))}
+          );
+        })}
 
         {tab === "Budget" && budget}
 
@@ -161,8 +263,36 @@ export default function Itinerary({ data, poi, plan, onTier, tab, onTab, budget,
         <button type="button" onClick={onSave}><Icon path="M12 20S4 15 4 9a4 4 0 0 1 8-1.500A4 4 0 0 1 20 9c0 6-8 11-8 11z" size={17} /> Save Trip</button>
         <button type="button" onClick={share}><Icon path="M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M8.600 13.500l6.800 4 M15.400 6.500l-6.800 4" size={17} /> Share</button>
         <button type="button" onClick={exportPdf}><Icon path="M12 15V3 M8 7l4-4 4 4 M5 12v8h14v-8" size={17} /> Export PDF</button>
+        <button
+          type="button"
+          onClick={() => {
+            const summary = `${data.from.name} to ${data.to.name} (${plan.days}D/${plan.nights}N, ${data.input.startDate})\nRoute Readiness: ${readiness.score}/100 (${readiness.label})\nEst. per person: ${rupees(plan.perPerson)}\n${typeof location !== "undefined" ? location.href : ""}`;
+            navigator.clipboard?.writeText(summary).then(() => {
+              setCopiedWa(true);
+              setTimeout(() => setCopiedWa(false), 2000);
+            }).catch(() => {});
+          }}
+        >
+          {copiedWa ? "Copied!" : "Copy for WhatsApp"}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            try {
+              localStorage.setItem(
+                `vahro:offline-pack:${data.from.name}:${data.to.name}:${data.input.startDate}`,
+                JSON.stringify({ savedAt: new Date().toISOString(), data }),
+              );
+              setOfflinePackSaved(true);
+            } catch { /* ignore */ }
+          }}
+        >
+          {offlinePackSaved ? "Offline Ready (112 / 108 / 1033)" : "Save Offline Highway Pack"}
+        </button>
       </div>
       <FeedbackCard routeSummary={`${data.from.name} to ${data.to.name}`} />
+      <LiveWatch storageKey={`vahro:watch:${data.from.name}:${data.to.name}:${data.input.startDate}`} routeScore={readiness.score} />
+      <ExpenseTracker storageKey={`vahro:expenses:${data.from.name}:${data.to.name}:${data.input.startDate}`} />
       <TripChecklist
         storageKey={`vahro:checklist:${data.from.name}:${data.to.name}:${data.input.startDate}`}
         mode={data.input.mode}

@@ -97,3 +97,79 @@ export async function getSharedTrip(token: string) {
   if (!rows.length) return reply({ error: "Shared trip not found." }, 404);
   return reply(rows[0]);
 }
+
+async function resolvePublicTripId(token: string) {
+  if (!UUID.test(token)) return { error: reply({ error: "Invalid share token." }, 400) };
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !key) return { error: reply({ error: "Accounts are not set up on the server yet." }, 503) };
+  const headers = { apikey: key, "Content-Type": "application/json" };
+  const res = await fetch(`${url}/rest/v1/trips?share_token=eq.${token}&is_public=eq.true&select=id&limit=1`, { headers });
+  if (!res.ok) return { error: failed(res) };
+  const rows = (await res.json()) as Array<{ id: string }>;
+  if (!rows.length) return { error: reply({ error: "Shared trip not found." }, 404) };
+  return { tripId: rows[0].id, url, headers };
+}
+
+export async function listCollab(token: string) {
+  const t = await resolvePublicTripId(token);
+  if ("error" in t) return t.error;
+  const res = await fetch(`${t.url}/rest/v1/collab_items?trip_id=eq.${t.tripId}&select=id,kind,text,is_done,author_name,created_at&order=created_at.asc&limit=100`, { headers: t.headers });
+  return res.ok ? reply(await res.json()) : failed(res);
+}
+
+export async function addCollab(req: Request, token: string) {
+  const t = await resolvePublicTripId(token);
+  if ("error" in t) return t.error;
+  const body = (await req.json().catch(() => null)) as { kind?: unknown; text?: unknown; author_name?: unknown } | null;
+  if (body?.kind !== "checklist" && body?.kind !== "note") return reply({ error: "Invalid kind." }, 400);
+  const text = typeof body?.text === "string" ? body.text.trim() : "";
+  if (!text || text.length > 300) return reply({ error: "Text must be 1-300 characters." }, 400);
+  const author_name = (typeof body?.author_name === "string" ? body.author_name.trim() : "").slice(0, 40) || "Friend";
+
+  const res = await fetch(`${t.url}/rest/v1/collab_items`, {
+    method: "POST",
+    headers: { ...t.headers, Prefer: "return=representation" },
+    body: JSON.stringify({ trip_id: t.tripId, kind: body.kind, text, author_name }),
+  });
+  return res.ok ? reply(await res.json(), 201) : failed(res);
+}
+
+export async function toggleCollab(req: Request, token: string) {
+  const t = await resolvePublicTripId(token);
+  if ("error" in t) return t.error;
+  const body = (await req.json().catch(() => null)) as { id?: unknown; is_done?: unknown } | null;
+  if (typeof body?.id !== "string" || !UUID.test(body.id) || typeof body?.is_done !== "boolean") {
+    return reply({ error: "Valid id and is_done boolean required." }, 400);
+  }
+  const res = await fetch(`${t.url}/rest/v1/collab_items?id=eq.${body.id}&trip_id=eq.${t.tripId}`, {
+    method: "PATCH",
+    headers: { ...t.headers, Prefer: "return=minimal" },
+    body: JSON.stringify({ is_done: body.is_done }),
+  });
+  return res.ok ? reply({ ok: true }) : failed(res);
+}
+
+export async function listVotes(token: string) {
+  const t = await resolvePublicTripId(token);
+  if ("error" in t) return t.error;
+  const res = await fetch(`${t.url}/rest/v1/place_votes?trip_id=eq.${t.tripId}&select=id,place_name,voter_name,vote,created_at&order=created_at.asc&limit=200`, { headers: t.headers });
+  return res.ok ? reply(await res.json()) : failed(res);
+}
+
+export async function addVote(req: Request, token: string) {
+  const t = await resolvePublicTripId(token);
+  if ("error" in t) return t.error;
+  const body = (await req.json().catch(() => null)) as { place_name?: unknown; voter_name?: unknown; vote?: unknown } | null;
+  const place_name = typeof body?.place_name === "string" ? body.place_name.trim() : "";
+  if (!place_name || place_name.length > 150) return reply({ error: "place_name is required." }, 400);
+  if (body?.vote !== 1 && body?.vote !== -1) return reply({ error: "vote must be 1 or -1." }, 400);
+  const voter_name = (typeof body?.voter_name === "string" ? body.voter_name.trim() : "").slice(0, 40) || "Friend";
+
+  const res = await fetch(`${t.url}/rest/v1/place_votes`, {
+    method: "POST",
+    headers: { ...t.headers, Prefer: "return=representation" },
+    body: JSON.stringify({ trip_id: t.tripId, place_name, voter_name, vote: body.vote }),
+  });
+  return res.ok ? reply(await res.json(), 201) : failed(res);
+}

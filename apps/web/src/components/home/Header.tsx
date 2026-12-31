@@ -2,6 +2,7 @@
 import { COPY, FIELD_ICONS } from "@vahro/core/data/loginContent";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { useLang } from "@/lib/i18n";
 import { Icon } from "../login/marks";
 
 export interface MenuItem { label: string; note?: string; icon?: string; colour?: string; run?: () => void; href?: string }
@@ -35,6 +36,7 @@ export default function Header({ nav, current, name, alerts, onSearch, onAlerts,
   nav: NavItem[]; current: string; name?: string; alerts: boolean; onSearch: () => void; onAlerts: () => void; onSignOut: () => void;
 }) {
   const [open, setOpen] = useState("");
+  const [lang, setLang] = useLang();
   const toggle = (label: string) => setOpen((o) => (o === label ? "" : label));
   const close = () => setOpen("");
   const bar = useRef<HTMLElement>(null);
@@ -68,6 +70,15 @@ export default function Header({ nav, current, name, alerts, onSearch, onAlerts,
         ))}
       </nav>
       <div className="tools">
+        <button
+          type="button"
+          className="tool"
+          aria-label="Toggle language"
+          onClick={() => setLang(lang === "en" ? "hi" : "en")}
+          style={{ fontSize: "0.78rem", fontWeight: 700, padding: "0.25rem 0.5rem" }}
+        >
+          {lang === "en" ? "EN | हि" : "हि | EN"}
+        </button>
         <button type="button" className="tool" aria-label="Search a destination" onClick={onSearch}><Icon path="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M20 20l-4-4" /></button>
         <button type="button" className="tool" aria-label="Travel alerts" onClick={onAlerts}>
           <Icon path="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z M10 21h4" />{alerts && <i />}
